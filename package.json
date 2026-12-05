@@ -5,6 +5,7 @@
   "description": "JUSTBRB — Warm Pastel Airbnb-style Accommodation Marketplace (INR)",
   "scripts": {
     "dev": "concurrently -n API,WEB -c magenta,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "postinstall": "npm --prefix server install && npm --prefix client install",
     "build": "npm --prefix server run build && npm --prefix client run build",
     "test": "npm --prefix server test",
     "db:generate": "npm --prefix server run db:generate",
