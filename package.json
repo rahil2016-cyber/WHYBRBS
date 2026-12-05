@@ -2,6 +2,7 @@
   "name": "justbrb",
   "version": "1.0.0",
   "private": true,
+  "main": "server.js",
   "description": "JUSTBRB — Warm Pastel Airbnb-style Accommodation Marketplace (INR)",
   "scripts": {
     "dev": "concurrently -n API,WEB -c magenta,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
