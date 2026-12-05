@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -61,8 +62,14 @@ export function createApp() {
   app.use('/api/parkerdays', adminRoutes);
 
   // Serve built React frontend in production if client/dist exists
-  const clientDist = path.resolve(process.cwd(), '../client/dist');
-  if (fs.existsSync(clientDist)) {
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.resolve(currentDir, '../../client/dist'),
+    path.resolve(process.cwd(), '../client/dist'),
+    path.resolve(process.cwd(), 'client/dist'),
+  ];
+  const clientDist = candidates.find((p) => fs.existsSync(p));
+  if (clientDist) {
     app.use(express.static(clientDist));
     app.get(/^(?!\/api|\/uploads).*/, (_req, res) => {
       res.sendFile(path.join(clientDist, 'index.html'));
