@@ -1,0 +1,67 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { env } from './config/env.js';
+import { apiLimiter } from './middleware/rateLimit.js';
+import { uploadRoot } from './middleware/upload.js';
+import authRoutes from './routes/auth.routes.js';
+import propertiesRoutes from './routes/properties.routes.js';
+import bookingsRoutes from './routes/bookings.routes.js';
+import paymentsRoutes from './routes/payments.routes.js';
+import icalRoutes from './routes/ical.routes.js';
+import hostRoutes from './routes/host.routes.js';
+import guestRoutes from './routes/guest.routes.js';
+import adminRoutes from './routes/admin.routes.js';
+
+export function createApp() {
+  const app = express();
+
+  app.set('trust proxy', 1);
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
+  app.use(
+    cors({
+      origin: env.CLIENT_URL,
+      credentials: true,
+    })
+  );
+  app.use(cookieParser());
+
+  // Raw body required for Razorpay webhook HMAC-SHA256 verification
+  app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
+
+  app.use(express.json({ limit: '2mb' }));
+  app.use('/api', apiLimiter);
+
+  // Serve protected uploads
+  app.use('/uploads', express.static(uploadRoot));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      status: 'ok',
+      service: 'JUSTBRB API',
+      currency: 'INR',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.use('/api/auth', authRoutes);
+  app.use('/api/properties', propertiesRoutes);
+  app.use('/api/bookings', bookingsRoutes);
+  app.use('/api/payments', paymentsRoutes);
+  app.use('/api/ical', icalRoutes);
+  app.use('/api/host', hostRoutes);
+  app.use('/api', guestRoutes);
+  app.use('/api/parkerdays', adminRoutes);
+
+  app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('[Error]', err);
+    res.status(500).json({ error: err.message || 'Internal server error' });
+  });
+
+  return app;
+}

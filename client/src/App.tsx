@@ -1,0 +1,108 @@
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { Navbar } from './components/Navbar';
+import { HomePage } from './pages/HomePage';
+import { SearchPage } from './pages/SearchPage';
+import { PropertyDetailPage } from './pages/PropertyDetailPage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { TripsPage } from './pages/TripsPage';
+import { WishlistPage } from './pages/WishlistPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { SupportPage } from './pages/SupportPage';
+import { HostOnboardingPage } from './pages/HostOnboardingPage';
+import { HostDashboardPage } from './pages/HostDashboardPage';
+import { AdminLoginPage } from './pages/AdminLoginPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="p-10 text-center text-sm">Loading...</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function Layout({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/parkerdays');
+  return (
+    <div className="flex min-h-screen flex-col">
+      {!isAdminRoute && <Navbar />}
+      <main className="flex-1">{children}</main>
+      {!isAdminRoute && (
+        <footer className="border-t border-[#EADBC9] bg-[#FFFDF9] py-8 text-center text-xs text-[#6E5D52]">
+          <p className="font-display text-sm font-semibold text-[#2B2118]">JUSTBRB</p>
+          <p className="mt-1">
+            Warm Pastel Curated Stays Across India · All prices in INR (₹) · Secured by Razorpay
+          </p>
+        </footer>
+      )}
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Layout>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/properties/:idOrSlug" element={<PropertyDetailPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+
+            <Route
+              path="/trips"
+              element={
+                <RequireAuth>
+                  <TripsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/wishlist"
+              element={
+                <RequireAuth>
+                  <WishlistPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <RequireAuth>
+                  <ProfilePage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/support"
+              element={
+                <RequireAuth>
+                  <SupportPage />
+                </RequireAuth>
+              }
+            />
+
+            <Route path="/host/onboarding" element={<HostOnboardingPage />} />
+            <Route
+              path="/host/dashboard"
+              element={
+                <RequireAuth>
+                  <HostDashboardPage />
+                </RequireAuth>
+              }
+            />
+
+            <Route path="/parkerdays/login" element={<AdminLoginPage />} />
+            <Route path="/parkerdays" element={<AdminDashboardPage />} />
+          </Routes>
+        </Layout>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
+
+export default App;

@@ -1,0 +1,17 @@
+{
+  "name": "justbrb",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JUSTBRB — Warm Pastel Airbnb-style Accommodation Marketplace (INR)",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c magenta,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "test": "npm --prefix server test",
+    "db:generate": "npm --prefix server run db:generate",
+    "db:migrate": "npm --prefix server run db:migrate",
+    "db:seed": "npm --prefix server run db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

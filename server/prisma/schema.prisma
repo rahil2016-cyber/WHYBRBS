@@ -1,0 +1,515 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  GUEST
+  HOST
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum HostKycStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  BLOCKED
+  BOOKED
+}
+
+enum AvailabilitySource {
+  HOST
+  BOOKING
+  ICAL
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  AWAITING_HOST_APPROVAL
+  CONFIRMED
+  CANCELLED_BY_GUEST
+  CANCELLED_BY_HOST
+  COMPLETED
+  EXPIRED
+  REJECTED
+}
+
+enum BookingType {
+  INSTANT
+  REQUEST
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  PAID
+  ON_HOLD
+  FAILED
+}
+
+enum DiscountType {
+  PERCENT
+  FLAT_PAISE
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  avatarUrl    String?
+  role         UserRole  @default(GUEST)
+  isActive     Boolean   @default(true)
+  isVerified   Boolean   @default(false)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  hostProfile        HostProfile?
+  properties         Property[]
+  guestBookings      Booking[]        @relation("GuestBookings")
+  hostBookings       Booking[]        @relation("HostBookings")
+  wishlists          Wishlist[]
+  reviews            Review[]
+  supportTickets     SupportTicket[]
+  supportMessages    SupportMessage[]
+  auditLogs          AuditLog[]
+  initiatedRefunds   Refund[]         @relation("RefundInitiator")
+
+  @@index([role])
+  @@index([email])
+}
+
+model HostProfile {
+  id               String        @id @default(cuid())
+  userId           String        @unique
+  displayName      String
+  bio              String?       @db.Text
+  city             String
+  state            String
+  panNumber        String?
+  gstNumber        String?
+  bankAccountName  String?
+  bankAccountLast4 String?
+  bankIfsc         String?
+  upiId            String?
+  kycStatus        HostKycStatus @default(PENDING)
+  kycNotes         String?       @db.Text
+  verifiedAt       DateTime?
+  responseRatePct  Int           @default(100)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payouts Payout[]
+
+  @@index([kycStatus])
+}
+
+model Property {
+  id                   String         @id @default(cuid())
+  hostId               String
+  title                String
+  slug                 String         @unique
+  description          String         @db.Text
+  propertyType         String         // Villa, Cottage, Loft, Heritage Home, Apartment, Cabin, Farmhouse
+  roomType             String         @default("Entire place")
+  city                 String
+  state                String
+  country              String         @default("India")
+  addressLine          String
+  pincode              String?
+  latitude             Float?
+  longitude            Float?
+  maxGuests            Int            @default(2)
+  bedrooms             Int            @default(1)
+  beds                 Int            @default(1)
+  bathrooms            Int            @default(1)
+  basePricePaise       Int            // Exact integer paise per night (INR)
+  weekendPricePaise    Int?           // Optional Fri/Sat price in paise
+  cleaningFeePaise     Int            @default(0)
+  extraGuestFeePaise   Int            @default(0)
+  securityDepositPaise Int            @default(0)
+  instantBook          Boolean        @default(true)
+  status               PropertyStatus @default(DRAFT)
+  rejectionReason      String?        @db.Text
+  isFeatured           Boolean        @default(false)
+  amenities            Json           // String[]
+  houseRules           String?        @db.Text
+  checkInTime          String         @default("14:00")
+  checkOutTime         String         @default("11:00")
+  minNights            Int            @default(1)
+  maxNights            Int            @default(30)
+  cancellationPolicy   String         @default("MODERATE") // FLEXIBLE, MODERATE, STRICT
+  icalExportToken      String         @unique @default(cuid())
+  averageRating        Float          @default(0)
+  reviewCount          Int            @default(0)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  host               User                @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  photos             PropertyPhoto[]
+  availabilityBlocks AvailabilityBlock[]
+  icalFeeds          ICalFeed[]
+  bookings           Booking[]
+  wishlists          Wishlist[]
+  reviews            Review[]
+
+  @@index([city, status])
+  @@index([status, isFeatured])
+  @@index([hostId])
+}
+
+model PropertyPhoto {
+  id         String   @id @default(cuid())
+  propertyId String
+  url        String
+  caption    String?
+  sortOrder  Int      @default(0)
+  isCover    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, sortOrder])
+}
+
+model AvailabilityBlock {
+  id               String             @id @default(cuid())
+  propertyId       String
+  date             String             // YYYY-MM-DD (UTC date string for unambiguous night key)
+  status           AvailabilityStatus @default(AVAILABLE)
+  customPricePaise Int?               // Optional override for this night in integer paise
+  bookingId        String?
+  source           AvailabilitySource @default(HOST)
+  icalUid          String?
+  notes            String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  booking  Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@unique([propertyId, date])
+  @@index([propertyId, status, date])
+  @@index([bookingId])
+}
+
+model ICalFeed {
+  id             String    @id @default(cuid())
+  propertyId     String
+  name           String
+  url            String    @db.VarChar(1024)
+  lastSyncedAt   DateTime?
+  lastSyncStatus String?   // SUCCESS, ERROR
+  lastSyncError  String?   @db.Text
+  eventsImported Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+model Booking {
+  id                     String        @id @default(cuid())
+  bookingCode            String        @unique
+  propertyId             String
+  guestId                String
+  hostId                 String
+  checkIn                String        // YYYY-MM-DD
+  checkOut               String        // YYYY-MM-DD
+  nights                 Int
+  guestsCount            Int
+  status                 BookingStatus @default(PENDING_PAYMENT)
+  bookingType            BookingType
+  currency               String        @default("INR")
+  nightlySubtotalPaise   Int
+  cleaningFeePaise       Int
+  extraGuestFeePaise     Int
+  discountPaise          Int           @default(0)
+  couponId               String?
+  guestServiceFeePaise   Int
+  gstOnServiceFeePaise   Int
+  accommodationGstPaise  Int
+  totalPayablePaise      Int
+  hostCommissionPaise    Int
+  hostPayoutPaise        Int
+  guestNotes             String?       @db.Text
+  cancellationReason     String?       @db.Text
+  expiresAt              DateTime?
+  confirmedAt            DateTime?
+  cancelledAt            DateTime?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  property           Property            @relation(fields: [propertyId], references: [id])
+  guest              User                @relation("GuestBookings", fields: [guestId], references: [id])
+  host               User                @relation("HostBookings", fields: [hostId], references: [id])
+  coupon             Coupon?             @relation(fields: [couponId], references: [id])
+  availabilityBlocks AvailabilityBlock[]
+  payments           Payment[]
+  refunds            Refund[]
+  payout             Payout?
+  review             Review?
+  supportTickets     SupportTicket[]
+
+  @@index([guestId, status])
+  @@index([hostId, status])
+  @@index([propertyId, checkIn, checkOut])
+  @@index([status, expiresAt])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  bookingId         String
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?       @unique
+  razorpaySignature String?
+  amountPaise       Int
+  currency          String        @default("INR")
+  status            PaymentStatus @default(CREATED)
+  method            String?
+  rawPayload        Json?
+  capturedAt        DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  booking Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  refunds Refund[]
+
+  @@index([bookingId])
+  @@index([status])
+}
+
+model Refund {
+  id              String       @id @default(cuid())
+  bookingId       String
+  paymentId       String
+  razorpayRefundId String?     @unique
+  amountPaise     Int
+  currency        String       @default("INR")
+  reason          String
+  status          RefundStatus @default(PENDING)
+  initiatedById   String?
+  processedAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  booking     Booking @relation(fields: [bookingId], references: [id])
+  payment     Payment @relation(fields: [paymentId], references: [id])
+  initiatedBy User?   @relation("RefundInitiator", fields: [initiatedById], references: [id])
+
+  @@index([bookingId])
+  @@index([status])
+}
+
+model Payout {
+  id              String       @id @default(cuid())
+  hostProfileId   String
+  bookingId       String       @unique
+  grossAmountPaise Int
+  commissionPaise Int
+  tdsPaise        Int          @default(0)
+  netPayoutPaise  Int
+  currency        String       @default("INR")
+  status          PayoutStatus @default(PENDING)
+  referenceNumber String?
+  notes           String?      @db.Text
+  paidAt          DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  hostProfile HostProfile @relation(fields: [hostProfileId], references: [id])
+  booking     Booking     @relation(fields: [bookingId], references: [id])
+
+  @@index([hostProfileId, status])
+  @@index([status])
+}
+
+model Coupon {
+  id               String       @id @default(cuid())
+  code             String       @unique
+  description      String
+  discountType     DiscountType
+  discountValue    Int          // Percentage (1-100) or flat paise
+  minBookingPaise  Int          @default(0)
+  maxDiscountPaise Int?
+  validFrom        DateTime
+  validUntil       DateTime
+  usageLimit       Int?
+  usedCount        Int          @default(0)
+  isActive         Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  bookings Booking[]
+
+  @@index([code, isActive])
+}
+
+model Review {
+  id             String   @id @default(cuid())
+  bookingId      String   @unique
+  propertyId     String
+  guestId        String
+  rating         Int      // 1-5 overall
+  cleanliness    Int      @default(5)
+  accuracy       Int      @default(5)
+  communication  Int      @default(5)
+  locationRating Int      @default(5)
+  valueRating    Int      @default(5)
+  comment        String   @db.Text
+  hostReply      String?  @db.Text
+  isHidden       Boolean  @default(false)
+  moderationNote String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  guest    User     @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, isHidden])
+}
+
+model Wishlist {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+}
+
+model SupportTicket {
+  id        String         @id @default(cuid())
+  userId    String
+  bookingId String?
+  subject   String
+  category  String         // BOOKING, PAYMENT, REFUND, HOST_ISSUE, ACCOUNT, OTHER
+  priority  TicketPriority @default(MEDIUM)
+  status    TicketStatus   @default(OPEN)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking  Booking?         @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  messages SupportMessage[]
+
+  @@index([userId, status])
+  @@index([status, priority])
+}
+
+model SupportMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  senderId  String
+  body      String   @db.Text
+  isAdmin   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender User          @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+}
+
+model CmsContent {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  section     String   // HERO, FEATURED_CITIES, POLICY, FAQ, BANNER
+  content     Json
+  isPublished Boolean  @default(true)
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([section, isPublished])
+}
+
+model CommissionSetting {
+  id                    String   @id @default(cuid())
+  key                   String   @unique @default("DEFAULT")
+  hostCommissionBps     Int      @default(1200) // 12.00%
+  guestServiceFeeBps    Int      @default(800)  // 8.00%
+  gstOnServiceFeeBps    Int      @default(1800) // 18.00% GST on platform fee
+  accommodationGstLowBps  Int    @default(1200) // 12.00% for <= ₹7,500/night
+  accommodationGstHighBps Int    @default(1800) // 18.00% for > ₹7,500/night
+  tdsRateBps            Int      @default(100)  // 1.00% Section 194-O TDS
+  updatedById           String?
+  updatedAt             DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorRole  String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}

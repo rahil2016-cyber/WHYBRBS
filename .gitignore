@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+server/.env
+client/.env
+server/uploads/*
+!server/uploads/.gitkeep
+backups/*.sql
+*.log
