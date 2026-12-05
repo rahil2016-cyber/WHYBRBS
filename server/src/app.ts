@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -57,6 +59,15 @@ export function createApp() {
   app.use('/api/host', hostRoutes);
   app.use('/api', guestRoutes);
   app.use('/api/parkerdays', adminRoutes);
+
+  // Serve built React frontend in production if client/dist exists
+  const clientDist = path.resolve(process.cwd(), '../client/dist');
+  if (fs.existsSync(clientDist)) {
+    app.use(express.static(clientDist));
+    app.get(/^(?!\/api|\/uploads).*/, (_req, res) => {
+      res.sendFile(path.join(clientDist, 'index.html'));
+    });
+  }
 
   app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error('[Error]', err);
