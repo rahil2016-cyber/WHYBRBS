@@ -236,7 +236,7 @@ export function PropertyDetailPage() {
       });
 
       if (!window.Razorpay) {
-        setQuoteError('Razorpay Checkout SDK failed to load. Please refresh and try again.');
+        setQuoteError('Payment Checkout SDK failed to load. Please refresh and try again.');
         setBookingBusy(false);
         return;
       }
@@ -753,15 +753,15 @@ export function PropertyDetailPage() {
               className="mt-5 w-full rounded-2xl bg-[#F4845F] py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#E56B45] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {bookingBusy
-                ? 'Creating Razorpay Order...'
+                ? 'Preparing Secure Checkout...'
                 : property.instantBook
-                ? 'Reserve with Razorpay'
-                : 'Request to Book with Razorpay'}
+                ? 'Reserve & Pay'
+                : 'Request to Book'}
             </button>
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[#6E5D52]">
               <Shield className="h-3.5 w-3.5 text-[#8B72BE]" />
-              Secured by Razorpay INR Checkout · Atomic availability lock
+              256-bit Encrypted INR Checkout · Atomic availability lock
             </p>
           </div>
         </div>
@@ -924,7 +924,7 @@ export function PropertyDetailPage() {
                 onClick={handleBookNow}
                 className="min-h-[48px] w-full rounded-2xl bg-[#F4845F] text-sm font-bold text-white disabled:opacity-50"
               >
-                {bookingBusy ? 'Creating Razorpay Order...' : 'Reserve with Razorpay'}
+                {bookingBusy ? 'Preparing Secure Checkout...' : 'Reserve & Pay'}
               </button>
             </div>
           </div>

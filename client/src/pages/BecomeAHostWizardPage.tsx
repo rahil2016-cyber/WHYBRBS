@@ -927,7 +927,7 @@ export function BecomeAHostWizardPage() {
                 }`}
               >
                 <p className="font-semibold text-[#2B2118]">Instant Book</p>
-                <p className="mt-1 text-xs text-[#6E5D52]">Guests book immediately after Razorpay payment.</p>
+                <p className="mt-1 text-xs text-[#6E5D52]">Guests book immediately after online payment.</p>
               </button>
               <button
                 type="button"

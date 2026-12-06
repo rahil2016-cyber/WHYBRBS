@@ -83,7 +83,7 @@ export function buildGuestEmailHtml(params: {
         <tr><td style="padding:5px 0;">GST &amp; Platform Fee</td><td style="text-align:right;">${formatINR(params.gstPaise, true)}</td></tr>
         <tr style="border-top:1px solid #EADBC9;font-weight:700;font-size:15px;"><td style="padding:10px 0;">Total Paid (INR)</td><td style="text-align:right;">${formatINR(params.totalPayablePaise, true)}</td></tr>
       </table>
-      <p style="margin:4px 0 18px;font-size:12px;color:#6E5D52;">Razorpay Transaction ID: <code>${params.razorpayPaymentId}</code></p>
+      <p style="margin:4px 0 18px;font-size:12px;color:#6E5D52;">Payment Transaction ID: <code>${params.razorpayPaymentId}</code></p>
 
       <div style="background:#F7ECE1;border-radius:14px;padding:14px;font-size:13px;">
         <strong>Host Contact:</strong> ${params.hostName} · ${params.hostPhone} · ${params.hostEmail}
@@ -345,7 +345,7 @@ export async function onBookingConfirmed(bookingId: string): Promise<void> {
         body: `Booking #${booking.bookingCode} confirmed · ${formatINR(
           booking.totalPayablePaise,
           true
-        )} paid via Razorpay`,
+        )} paid online`,
       },
     });
 

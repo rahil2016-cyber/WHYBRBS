@@ -44,7 +44,7 @@ export function SupportPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <h1 className="font-display text-3xl font-bold text-[#2B2118]">Guest & Host Support</h1>
-      <p className="mt-1 text-sm text-[#6E5D52]">Need help with a booking, Razorpay payment, or refund?</p>
+      <p className="mt-1 text-sm text-[#6E5D52]">Need help with a booking, payment, or refund?</p>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <form

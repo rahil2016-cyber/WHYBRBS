@@ -17,11 +17,16 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#F2E5D7] bg-[#FFFDF9]/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-10">
-        <Link to="/" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFD7C4] to-[#EAE4F7] shadow-sm">
-            <Sparkles className="h-5 w-5 text-[#2B2118]" />
-          </span>
-          <span className="font-display text-xl font-bold tracking-tight text-[#2B2118]">
+        <Link to="/" onClick={() => setMobileOpen(false)} className="inline-flex items-center gap-3 select-none" aria-label="JUSTBRB Home">
+          <svg width="38" height="36" viewBox="0 0 120 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M42 22 L72 12 L72 96 L32 96 C16 96 8 85 6 72 L18 69 C19 77 24 83 33 83 L42 83 Z" fill="#1F1916" />
+            <path d="M68 12 L84 12 C102 12 112 22 112 36 C112 45 106 52 98 55 C108 58 115 66 115 76 C115 90 103 96 85 96 L68 96 L68 83 L84 83 C95 83 101 79 101 72 C101 65 95 61 84 61 L68 61 L68 49 L82 49 C92 49 98 45 98 38 C98 31 92 25 82 25 L68 25 Z" fill="#1F1916" />
+            <path d="M51 34 L62 30.5 L62 46 L51 46 Z" fill="#C97353" />
+            <path d="M44 96 L44 68 C44 60 50 54 57 54 C64 54 70 60 70 68 L70 96 Z" fill="#FAF5EE" />
+            <path d="M48 96 L48 69 C48 63 52 59 57 59 C62 59 66 63 66 69 L66 96 Z" fill="#C97353" />
+            <circle cx="61.5" cy="78" r="2.2" fill="#1F1916" />
+          </svg>
+          <span className="font-sans text-xl font-extrabold tracking-tight text-[#1F1916]">
             JUSTBRB
           </span>
         </Link>

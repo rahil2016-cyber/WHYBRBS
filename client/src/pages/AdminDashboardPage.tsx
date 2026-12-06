@@ -408,7 +408,7 @@ export function AdminDashboardPage() {
 
             {tab === 'payments' && (
               <div>
-                <h2 className="font-display text-xl font-bold">Razorpay Payments Ledger</h2>
+                <h2 className="font-display text-xl font-bold">Payments Ledger</h2>
                 <div className="mt-4 space-y-2 text-sm">
                   {((payload?.payments as Array<{
                     id: string;

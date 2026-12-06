@@ -42,7 +42,7 @@ export function HomePage() {
     eyebrow: 'Curated Indian Homes & Boutique Stays',
     headline: 'Warm, sunlit stays made for unhurried living.',
     subheadline:
-      'Discover verified villas, heritage havelis, and hillside cottages across India — priced transparently in INR with instant Razorpay checkout.',
+      'Discover verified villas, heritage havelis, and hillside cottages across India — priced transparently in INR with instant online checkout.',
   });
 
   useEffect(() => {

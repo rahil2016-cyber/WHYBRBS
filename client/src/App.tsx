@@ -47,7 +47,7 @@ function Layout({ children }: { children: React.ReactNode }) {
         <footer className="border-t border-[#EADBC9] bg-[#FFFDF9] py-8 pb-24 text-center text-xs text-[#6E5D52] md:pb-8">
           <p className="font-display text-sm font-semibold text-[#2B2118]">JUSTBRB</p>
           <p className="mt-1">
-            Warm Pastel Curated Stays Across India · All prices in INR (₹) · Secured by Razorpay
+            Warm Pastel Curated Stays Across India · All prices in INR (₹) · 256-bit Encrypted Checkout
           </p>
         </footer>
       )}
