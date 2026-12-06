@@ -116,9 +116,9 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 rounded-2xl bg-[#FFF9F2] px-3.5 py-2.5 md:col-span-3">
+            <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-[#FFF9F2] px-3.5 py-2.5 md:col-span-3">
               <Calendar className="h-4 w-4 shrink-0 text-[#8B72BE]" />
-              <div className="w-full">
+              <div className="min-w-0 w-full">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[#6E5D52]">
                   Check-in
                 </label>
@@ -126,14 +126,14 @@ export function HomePage() {
                   type="date"
                   value={checkIn}
                   onChange={(e) => setCheckIn(e.target.value)}
-                  className="w-full bg-transparent text-sm font-medium text-[#2B2118] focus:outline-none"
+                  className="min-w-0 w-full bg-transparent text-sm font-medium text-[#2B2118] focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 rounded-2xl bg-[#FFF9F2] px-3.5 py-2.5 md:col-span-3">
+            <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-[#FFF9F2] px-3.5 py-2.5 md:col-span-3">
               <Calendar className="h-4 w-4 shrink-0 text-[#8B72BE]" />
-              <div className="w-full">
+              <div className="min-w-0 w-full">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[#6E5D52]">
                   Check-out
                 </label>
@@ -141,7 +141,7 @@ export function HomePage() {
                   type="date"
                   value={checkOut}
                   onChange={(e) => setCheckOut(e.target.value)}
-                  className="w-full bg-transparent text-sm font-medium text-[#2B2118] focus:outline-none"
+                  className="min-w-0 w-full bg-transparent text-sm font-medium text-[#2B2118] focus:outline-none"
                 />
               </div>
             </div>
@@ -177,13 +177,13 @@ export function HomePage() {
 
       {/* Category Pills & Listings */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
                   selectedCategory === cat
                     ? 'bg-[#2B2118] text-white shadow-xs'
                     : 'border border-[#EADBC9] bg-white text-[#6E5D52] hover:border-[#F4845F] hover:text-[#2B2118]'

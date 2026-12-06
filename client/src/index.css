@@ -20,10 +20,12 @@
   --color-espresso-300: #C8B8AC;
 }
 
+html,
 body {
   font-family: var(--font-sans);
   background-color: var(--color-cream-100);
   color: var(--color-espresso-900);
+  overflow-x: clip;
 }
 
 .font-display {

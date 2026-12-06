@@ -340,12 +340,12 @@ export function HostDashboardPage() {
       )}
 
       {/* Tabs */}
-      <div className="mt-8 flex flex-wrap gap-2 border-b border-[#EADBC9] pb-3">
+      <div className="mt-8 flex flex-nowrap gap-2 overflow-x-auto border-b border-[#EADBC9] pb-3 sm:flex-wrap">
         {(['listings', 'reservations', 'calendar', 'payouts'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold capitalize transition ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold capitalize transition ${
               tab === t ? 'bg-[#2B2118] text-white' : 'bg-white text-[#6E5D52]'
             }`}
           >
@@ -493,8 +493,8 @@ export function HostDashboardPage() {
             {selectedProp && (
               <div className="rounded-2xl bg-[#FFF9F2] p-3 text-xs">
                 <p className="font-semibold text-[#6E5D52]">Export JUSTBRB Calendar (.ics):</p>
-                <div className="mt-1 flex items-center justify-between gap-2">
-                  <code className="truncate text-[#2B2118]">
+                <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
+                  <code className="min-w-0 flex-1 truncate text-[#2B2118]">
                     {`${window.location.origin}/api/ical/export/${selectedProp.id}/${selectedProp.icalExportToken}.ics`}
                   </code>
                   <button

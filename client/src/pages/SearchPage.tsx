@@ -22,6 +22,7 @@ export function SearchPage() {
   const [properties, setProperties] = useState<PropertySummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const fetchResults = async () => {
     setLoading(true);
@@ -89,12 +90,24 @@ export function SearchPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="rounded-3xl border border-[#EADBC9] bg-white p-5 shadow-xs">
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#2B2118]">
-          <SlidersHorizontal className="h-4 w-4 text-[#F4845F]" />
-          Filter Stays
+      <div className="rounded-3xl border border-[#EADBC9] bg-white p-4 shadow-xs sm:p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#2B2118]">
+            <SlidersHorizontal className="h-4 w-4 text-[#F4845F]" />
+            Filter Stays
+          </div>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((o) => !o)}
+            className="rounded-full bg-[#FFF9F2] px-3 py-1 text-xs font-semibold text-[#2B2118] sm:hidden"
+          >
+            {filtersOpen ? 'Hide' : 'Show'}
+          </button>
         </div>
-        <form onSubmit={applyFilters} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7">
+        <form
+          onSubmit={applyFilters}
+          className={`${filtersOpen ? 'mt-3 grid' : 'hidden sm:mt-3 sm:grid'} grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7`}
+        >
           <input
             type="text"
             value={city}

@@ -215,7 +215,7 @@ export function PropertyDetailPage() {
   const unavailableDates = property.availabilityBlocks.map((b) => b.date);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:pb-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-[#8B72BE]">
@@ -359,7 +359,7 @@ export function PropertyDetailPage() {
         </div>
 
         {/* Right Sticky Booking Engine */}
-        <div className="lg:col-span-5">
+        <div id="booking-widget" className="lg:col-span-5">
           <div className="sticky top-24 rounded-3xl border border-[#EADBC9] bg-white p-6 shadow-md">
             <div className="flex items-baseline justify-between">
               <div>
@@ -374,23 +374,23 @@ export function PropertyDetailPage() {
               </span>
             </div>
 
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <div>
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0">
                 <label className="block text-xs font-semibold text-[#6E5D52]">Check-in</label>
                 <input
                   type="date"
                   value={checkIn}
                   onChange={(e) => setCheckIn(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2 text-sm"
+                  className="mt-1 min-w-0 w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2 text-sm"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-semibold text-[#6E5D52]">Check-out</label>
                 <input
                   type="date"
                   value={checkOut}
                   onChange={(e) => setCheckOut(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2 text-sm"
+                  className="mt-1 min-w-0 w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -514,6 +514,25 @@ export function PropertyDetailPage() {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Mobile sticky bottom reserve bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-[#EADBC9] bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur-md lg:hidden">
+        <div>
+          <span className="font-display text-lg font-bold text-[#2B2118]">
+            {formatINR(property.basePricePaise)}
+          </span>
+          <span className="text-xs text-[#6E5D52]"> / night</span>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            document.getElementById('booking-widget')?.scrollIntoView({ behavior: 'smooth' })
+          }
+          className="rounded-2xl bg-[#F4845F] px-5 py-2.5 text-xs font-bold text-white shadow-sm"
+        >
+          {property.instantBook ? 'Reserve Stay' : 'Check Dates'}
+        </button>
       </div>
     </div>
   );

@@ -1,25 +1,28 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, Home, LifeBuoy, LogOut, Sparkles, User as UserIcon } from 'lucide-react';
+import { Heart, Home, LifeBuoy, LogOut, Menu, ShieldAlert, Sparkles, User as UserIcon, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLogout = async () => {
+    setMobileOpen(false);
     await logout();
     navigate('/');
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#F2E5D7] bg-[#FFFDF9]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFD7C4] to-[#EAE4F7] shadow-sm">
-            <Sparkles className="h-5 w-5 text-[#2B2118]" />
+    <header className="sticky top-0 z-40 border-b border-[#F2E5D7] bg-[#FFFDF9]/95 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        <Link to="/" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-2">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFD7C4] to-[#EAE4F7] shadow-sm sm:h-10 sm:w-10">
+            <Sparkles className="h-4 w-4 text-[#2B2118] sm:h-5 sm:w-5" />
           </span>
-          <div>
-            <span className="font-display text-xl font-bold tracking-tight text-[#2B2118]">
+          <div className="flex items-center truncate">
+            <span className="font-display text-lg font-bold tracking-tight text-[#2B2118] sm:text-xl">
               JUSTBRB
             </span>
             <span className="ml-2 hidden rounded-full bg-[#FFEFE6] px-2 py-0.5 text-[11px] font-semibold text-[#C85A32] sm:inline-block">
@@ -62,9 +65,9 @@ export function Navbar() {
           )}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {user ? (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
                 <Link
                   to="/parkerdays"
@@ -75,53 +78,118 @@ export function Navbar() {
               )}
               <Link
                 to="/profile"
-                className="flex items-center gap-2 rounded-full border border-[#EADBC9] bg-white px-3 py-1.5 text-sm font-medium text-[#2B2118] shadow-xs transition hover:border-[#F4845F]"
+                className="flex items-center gap-1.5 rounded-full border border-[#EADBC9] bg-white px-2.5 py-1.5 text-xs font-medium text-[#2B2118] shadow-xs transition hover:border-[#F4845F] sm:px-3 sm:text-sm"
               >
-                <UserIcon className="h-4 w-4 text-[#8B72BE]" />
-                <span className="max-w-[110px] truncate">{user.fullName.split(' ')[0]}</span>
+                <UserIcon className="h-4 w-4 shrink-0 text-[#8B72BE]" />
+                <span className="max-w-[72px] truncate sm:max-w-[110px]">
+                  {user.fullName.split(' ')[0]}
+                </span>
               </Link>
               <button
                 onClick={handleLogout}
                 title="Sign out"
-                className="rounded-full p-2 text-[#6E5D52] transition hover:bg-[#FFEFE6] hover:text-[#2B2118]"
+                className="hidden rounded-full p-2 text-[#6E5D52] transition hover:bg-[#FFEFE6] hover:text-[#2B2118] md:inline-flex"
               >
                 <LogOut className="h-4 w-4" />
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <Link
                 to="/login"
-                className="rounded-full px-4 py-2 text-sm font-semibold text-[#2B2118] transition hover:bg-[#FFEFE6]"
+                className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#2B2118] transition hover:bg-[#FFEFE6] sm:px-4 sm:py-2 sm:text-sm"
               >
                 Sign in
               </Link>
               <Link
                 to="/register"
-                className="rounded-full bg-[#F4845F] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#E56B45]"
+                className="rounded-full bg-[#F4845F] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#E56B45] sm:px-4 sm:py-2 sm:text-sm"
               >
-                Join JUSTBRB
+                Join
               </Link>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-label="Toggle navigation menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#EADBC9] bg-white text-[#2B2118] md:hidden"
+          >
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
         </div>
       </div>
 
-      {/* Mobile quick bar */}
-      <div className="flex items-center justify-around border-t border-[#F2E5D7] bg-[#FFFDF9] py-2 text-xs text-[#6E5D52] md:hidden">
-        <Link to="/search" className="flex items-center gap-1">
-          <Home className="h-3.5 w-3.5" /> Explore
-        </Link>
-        {user && (
-          <>
-            <Link to="/trips">Trips</Link>
-            <Link to="/wishlist">Wishlist</Link>
-          </>
-        )}
-        <Link to={user?.role === 'HOST' ? '/host/dashboard' : '/host/onboarding'}>
-          {user?.role === 'HOST' ? 'Host Studio' : 'Host'}
-        </Link>
-      </div>
+      {/* Mobile slide-down drawer */}
+      {mobileOpen && (
+        <div className="border-t border-[#F2E5D7] bg-[#FFFDF9] px-4 py-3 md:hidden">
+          <div className="flex flex-col gap-1.5 text-sm font-medium text-[#2B2118]">
+            <Link
+              to="/search"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-[#FFEFE6]/60"
+            >
+              <Home className="h-4 w-4 text-[#F4845F]" /> Explore Stays
+            </Link>
+            {user && (
+              <>
+                <Link
+                  to="/trips"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl px-3 py-2.5 hover:bg-[#FFEFE6]/60"
+                >
+                  Trips
+                </Link>
+                <Link
+                  to="/wishlist"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-[#FFEFE6]/60"
+                >
+                  <Heart className="h-4 w-4 text-[#E56B45]" /> Wishlist
+                </Link>
+                <Link
+                  to="/support"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-[#FFEFE6]/60"
+                >
+                  <LifeBuoy className="h-4 w-4 text-[#8B72BE]" /> Support
+                </Link>
+              </>
+            )}
+            <Link
+              to={
+                user?.role === 'HOST' || user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
+                  ? '/host/dashboard'
+                  : '/host/onboarding'
+              }
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl bg-[#EAE4F7]/70 px-3 py-2.5 font-semibold text-[#5C4491]"
+            >
+              {user?.role === 'HOST' || user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
+                ? 'Host Studio'
+                : 'Become a Host'}
+            </Link>
+            {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && (
+              <Link
+                to="/parkerdays"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-2 rounded-xl bg-[#2B2118] px-3 py-2.5 font-semibold text-white"
+              >
+                <ShieldAlert className="h-4 w-4 text-[#FFD7C4]" /> Admin (/parkerdays)
+              </Link>
+            )}
+            {user && (
+              <button
+                onClick={handleLogout}
+                className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-red-700 hover:bg-red-50"
+              >
+                <LogOut className="h-4 w-4" /> Sign out
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

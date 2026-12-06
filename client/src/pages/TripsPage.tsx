@@ -95,16 +95,16 @@ export function TripsPage() {
               className="rounded-3xl border border-[#EADBC9] bg-white p-5 shadow-xs"
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
                   <img
                     src={
                       b.property.photos[0]?.url ||
                       'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=400&q=80'
                     }
                     alt={b.property.title}
-                    className="h-20 w-24 rounded-2xl object-cover"
+                    className="h-44 w-full rounded-2xl object-cover sm:h-20 sm:w-24"
                   />
-                  <div>
+                  <div className="min-w-0">
                     <span className="rounded-full bg-[#FFEFE6] px-2.5 py-0.5 text-[11px] font-bold text-[#B84E29]">
                       {b.status}
                     </span>
@@ -121,11 +121,11 @@ export function TripsPage() {
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="flex items-center justify-between border-t border-[#F8EFE5] pt-3 sm:block sm:border-t-0 sm:pt-0 sm:text-right">
                   <div className="text-lg font-bold text-[#2B2118]">
                     {formatINR(b.totalPayablePaise, true)}
                   </div>
-                  <div className="mt-2 flex flex-wrap justify-end gap-2">
+                  <div className="flex flex-wrap justify-end gap-2 sm:mt-2">
                     {['PENDING_PAYMENT', 'AWAITING_HOST_APPROVAL', 'CONFIRMED'].includes(b.status) && (
                       <button
                         onClick={() => handleCancel(b.id)}

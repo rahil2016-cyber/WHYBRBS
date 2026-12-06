@@ -161,8 +161,29 @@ export function AdminDashboardPage() {
         )}
 
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Sidebar */}
-          <aside className="space-y-1 rounded-3xl border border-[#EADBC9] bg-white p-3 lg:col-span-3">
+          {/* Mobile horizontal tabs */}
+          <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 lg:hidden">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition ${
+                    tab === t.id
+                      ? 'bg-[#FFEFE6] text-[#B84E29]'
+                      : 'border border-[#EADBC9] bg-white text-[#6E5D52]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Desktop Sidebar */}
+          <aside className="hidden space-y-1 rounded-3xl border border-[#EADBC9] bg-white p-3 lg:col-span-3 lg:block">
             {TABS.map((t) => {
               const Icon = t.icon;
               return (
@@ -183,7 +204,7 @@ export function AdminDashboardPage() {
           </aside>
 
           {/* Main Panel */}
-          <main className="rounded-3xl border border-[#EADBC9] bg-white p-6 lg:col-span-9">
+          <main className="min-w-0 rounded-3xl border border-[#EADBC9] bg-white p-4 sm:p-6 lg:col-span-9">
             {tab === 'analytics' && Boolean(payload?.kpis) && (
               <div>
                 <h2 className="font-display text-xl font-bold">Marketplace Analytics (INR)</h2>
