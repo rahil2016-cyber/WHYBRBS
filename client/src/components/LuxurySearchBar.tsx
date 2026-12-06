@@ -105,18 +105,21 @@ export function LuxurySearchBar(props: LuxurySearchBarProps) {
       <button
         type="button"
         onClick={() => setMobileSheetOpen(true)}
-        className="mt-6 flex min-h-[54px] w-full items-center gap-3 rounded-full border border-[#EADBC9] bg-white px-4 py-3 text-left shadow-md md:hidden"
+        className="mt-2 flex min-h-[52px] w-full items-center gap-3 rounded-full border border-stone-200/70 bg-white px-2.5 py-2 text-left shadow-sm md:hidden"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFEFE6] text-[#F4845F]">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D97757] text-white">
           <Search className="h-4 w-4" />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-[#2B2118]">
+        <div className="min-w-0 flex-1 truncate text-xs">
+          <span className="font-bold text-[#1C1917]">
             {city.trim() ? city.trim() : 'Where to?'}
-          </p>
-          <p className="truncate text-xs text-[#6E5D52]">
-            {checkIn ? `${formatShortDate(checkIn)} – ${formatShortDate(checkOut)}` : 'Any week'} · {guestsLabel}
-          </p>
+          </span>
+          <span className="mx-1.5 text-stone-400">·</span>
+          <span className="font-medium text-stone-700">
+            {checkIn ? `${formatShortDate(checkIn)} – ${formatShortDate(checkOut)}` : 'Any week'}
+          </span>
+          <span className="mx-1.5 text-stone-400">·</span>
+          <span className="text-stone-500">{guestsLabel}</span>
         </div>
       </button>
 

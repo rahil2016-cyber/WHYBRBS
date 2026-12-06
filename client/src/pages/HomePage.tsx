@@ -1,18 +1,29 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Headphones, IndianRupee, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import {
+  Building2,
+  Castle,
+  Headphones,
+  IndianRupee,
+  Laptop,
+  Mountain,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Umbrella,
+} from 'lucide-react';
 import { api } from '../api/client';
 import { PropertyCard, PropertySummary } from '../components/PropertyCard';
 import { LuxurySearchBar } from '../components/LuxurySearchBar';
 import { useAuth } from '../context/AuthContext';
 
 const CATEGORIES = [
-  { label: 'All', query: {} },
-  { label: 'Villas', query: { propertyType: 'Villa' } },
-  { label: 'Hillside', query: { propertyType: 'Cabin' } },
-  { label: 'Heritage', query: { propertyType: 'Heritage Home' } },
-  { label: 'Beachfront', query: { city: 'Goa' } },
-  { label: 'Workations', query: { amenity: 'Dedicated Workspace' } },
+  { label: 'All', icon: Sparkles, query: {} },
+  { label: 'Villas', icon: Building2, query: { propertyType: 'Villa' } },
+  { label: 'Hillside Cottages', icon: Mountain, query: { propertyType: 'Cabin' } },
+  { label: 'Heritage Havelis', icon: Castle, query: { propertyType: 'Heritage Home' } },
+  { label: 'Beachfront', icon: Umbrella, query: { city: 'Goa' } },
+  { label: 'Workations', icon: Laptop, query: { amenity: 'Dedicated Workspace' } },
 ] as const;
 
 export function HomePage() {
@@ -93,37 +104,58 @@ export function HomePage() {
   return (
     <div>
       {/* Split Flagship Luxury Hero */}
-      <section className="relative bg-gradient-to-br from-[#FFF9F2] via-[#FFEFE6] to-[#EAE4F7] px-4 py-10 sm:px-6 lg:px-10 lg:py-16">
+      <section className="relative bg-gradient-to-br from-[#FAF5EE] via-[#F7ECE1] to-[#EAE4F7]/50 px-4 py-6 sm:px-6 sm:py-12 lg:px-10 lg:py-16">
         <div className="mx-auto max-w-7xl">
+          {/* Mobile Compact Search Pill at top (< 768px) */}
+          <div className="mb-5 md:hidden">
+            <LuxurySearchBar
+              city={city}
+              setCity={setCity}
+              checkIn={checkIn}
+              setCheckIn={setCheckIn}
+              checkOut={checkOut}
+              setCheckOut={setCheckOut}
+              adults={adults}
+              setAdults={setAdults}
+              childrenCount={childrenCount}
+              setChildrenCount={setChildrenCount}
+              pets={pets}
+              setPets={setPets}
+              onSubmit={handleSearch}
+            />
+          </div>
+
           <div className="flex flex-col items-center gap-8 lg:flex-row lg:items-center lg:gap-12">
             {/* Left Column (55%) */}
             <div className="w-full lg:w-[55%]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#8B72BE] shadow-xs">
+              <span className="hidden items-center gap-1.5 rounded-full bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#8B72BE] shadow-xs md:inline-flex">
                 <Sparkles className="h-3.5 w-3.5 text-[#F4845F]" />
                 {heroCopy.eyebrow}
               </span>
-              <h1 className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-[#2B2118] sm:text-5xl lg:text-6xl">
+              <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-[#1C1917] sm:text-5xl md:mt-4 lg:text-6xl">
                 {heroCopy.headline}
               </h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#6E5D52] sm:text-lg">
+              <p className="mt-3 hidden max-w-xl text-base leading-relaxed text-[#6E5D52] sm:text-lg md:block">
                 {heroCopy.subheadline}
               </p>
 
-              <LuxurySearchBar
-                city={city}
-                setCity={setCity}
-                checkIn={checkIn}
-                setCheckIn={setCheckIn}
-                checkOut={checkOut}
-                setCheckOut={setCheckOut}
-                adults={adults}
-                setAdults={setAdults}
-                childrenCount={childrenCount}
-                setChildrenCount={setChildrenCount}
-                pets={pets}
-                setPets={setPets}
-                onSubmit={handleSearch}
-              />
+              <div className="hidden md:block">
+                <LuxurySearchBar
+                  city={city}
+                  setCity={setCity}
+                  checkIn={checkIn}
+                  setCheckIn={setCheckIn}
+                  checkOut={checkOut}
+                  setCheckOut={setCheckOut}
+                  adults={adults}
+                  setAdults={setAdults}
+                  childrenCount={childrenCount}
+                  setChildrenCount={setChildrenCount}
+                  pets={pets}
+                  setPets={setPets}
+                  onSubmit={handleSearch}
+                />
+              </div>
             </div>
 
             {/* Right Column (45%) — Floating Featured Property Card */}
@@ -184,22 +216,27 @@ export function HomePage() {
       </section>
 
       {/* Category Filter Bar & Listings */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10">
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.label}
-                onClick={() => setSelectedCategory(cat.label)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  selectedCategory === cat.label
-                    ? 'bg-[#2B2118] text-white shadow-xs'
-                    : 'border border-[#EADBC9] bg-white text-[#6E5D52] hover:border-[#F4845F] hover:text-[#2B2118]'
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
+          <div className="no-scrollbar flex flex-nowrap items-center gap-2.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            {CATEGORIES.map((cat) => {
+              const Icon = cat.icon;
+              const active = selectedCategory === cat.label;
+              return (
+                <button
+                  key={cat.label}
+                  onClick={() => setSelectedCategory(cat.label)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                    active
+                      ? 'border-[#D97757]/40 bg-[#EFE3D6] text-stone-900 shadow-xs'
+                      : 'border-stone-300/70 bg-white/80 text-stone-700 hover:border-[#D97757]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {cat.label}
+                </button>
+              );
+            })}
           </div>
           <Link to="/search" className="text-sm font-semibold text-[#8B72BE] hover:underline">
             View all filters →

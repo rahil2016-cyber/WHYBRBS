@@ -29,7 +29,7 @@ export function MobileBottomNav() {
   ];
 
   return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#EADBC9] bg-[#FFFDF9]/95 backdrop-blur-md md:hidden">
+    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-stone-200/80 bg-white/95 backdrop-blur-md md:hidden">
       <div className="grid grid-cols-5">
         {items.map((item) => {
           const Icon = item.icon;
@@ -41,7 +41,7 @@ export function MobileBottomNav() {
               key={item.label}
               to={item.to}
               className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
-                active ? 'text-[#E56B45]' : 'text-[#6E5D52]'
+                active ? 'text-[#D97757]' : 'text-stone-500'
               }`}
             >
               <Icon className="h-5 w-5" />

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, ChevronLeft, ChevronRight, Heart, MapPin, Star, Zap } from 'lucide-react';
+import { BadgeCheck, ChevronLeft, ChevronRight, Heart, Star, Zap } from 'lucide-react';
 import { formatINR } from '../utils/format';
 
 export interface PropertySummary {
@@ -53,7 +53,7 @@ export function PropertyCard({
         isHighlighted ? 'border-[#F4845F] ring-2 ring-[#FFD7C4]' : 'border-[#F2E5D7]'
       }`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#FDF2E4]">
+      <div className="relative aspect-[16/10] overflow-hidden bg-[#FDF2E4] sm:aspect-[4/3]">
         <Link to={`/stays/${property.slug}`}>
           <img
             src={photos[idx]}
@@ -131,38 +131,28 @@ export function PropertyCard({
       </div>
 
       <Link to={`/stays/${property.slug}`} className="block p-4">
-        <div className="flex items-start justify-between gap-2">
-          <p className="flex items-center gap-1 text-xs font-medium text-[#6E5D52]">
-            <MapPin className="h-3.5 w-3.5 text-[#8B72BE]" />
-            {property.city}, {property.state}
-          </p>
-          <p className="flex items-center gap-1 text-xs font-semibold text-[#2B2118]">
-            <Star className="h-3.5 w-3.5 fill-[#F4845F] text-[#F4845F]" />
-            {property.averageRating > 0 ? property.averageRating.toFixed(2) : 'New'}
-            {property.reviewCount > 0 && (
-              <span className="font-normal text-[#6E5D52]">({property.reviewCount})</span>
-            )}
-          </p>
-        </div>
-
-        <h3 className="mt-1.5 line-clamp-1 font-display text-lg font-semibold text-[#2B2118]">
-          {property.title}
-        </h3>
-
-        <p className="mt-1 text-xs text-[#6E5D52]">
-          {property.bedrooms} Bedroom{property.bedrooms !== 1 ? 's' : ''} · {property.maxGuests} Guests
-        </p>
-
-        <div className="mt-3 flex items-baseline justify-between border-t border-[#F8EFE5] pt-3">
-          <div>
-            <span className="text-lg font-bold text-[#2B2118]">
-              {formatINR(property.basePricePaise)}
-            </span>
-            <span className="text-xs text-[#6E5D52]"> / night</span>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-medium text-stone-500">
+              {isVerified ? 'Verified' : property.propertyType} · {property.city}
+            </p>
+            <h3 className="mt-0.5 line-clamp-1 font-display text-base font-bold text-[#1C1917] sm:text-lg">
+              {property.title}
+            </h3>
+            <p className="mt-0.5 text-xs text-[#6E5D52]">
+              {property.bedrooms} Bedroom{property.bedrooms !== 1 ? 's' : ''} · {property.maxGuests} Guests
+            </p>
           </div>
-          <span className="text-xs font-semibold text-[#8B72BE]">
-            {property.instantBook ? 'Instant book' : 'Host approval'}
-          </span>
+          <div className="shrink-0 text-right">
+            <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#1C1917]">
+              <Star className="h-3.5 w-3.5 fill-[#D97757] text-[#D97757]" />
+              {property.averageRating > 0 ? property.averageRating.toFixed(2) : 'New'}
+            </p>
+            <p className="mt-1 text-sm font-bold text-[#1C1917] sm:text-base">
+              {formatINR(property.basePricePaise)}
+              <span className="text-xs font-normal text-stone-500"> / night</span>
+            </p>
+          </div>
         </div>
       </Link>
     </div>
