@@ -125,6 +125,9 @@ model User {
   supportMessages    SupportMessage[]
   auditLogs          AuditLog[]
   initiatedRefunds   Refund[]         @relation("RefundInitiator")
+  guestConversations Conversation[]   @relation("GuestConversations")
+  hostConversations  Conversation[]   @relation("HostConversations")
+  sentMessages       Message[]        @relation("SentMessages")
 
   @@index([role])
   @@index([email])
@@ -219,6 +222,7 @@ model Property {
   bookings           Booking[]
   wishlists          Wishlist[]
   reviews            Review[]
+  conversations      Conversation[]
 
   @@index([city, status])
   @@index([status, isFeatured])
@@ -319,6 +323,8 @@ model Booking {
   payout             Payout?
   review             Review?
   supportTickets     SupportTicket[]
+  guestCheckIn       GuestCheckIn?
+  conversations      Conversation[]
 
   @@index([guestId, status])
   @@index([hostId, status])
@@ -528,4 +534,52 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorId])
   @@index([createdAt])
+}
+
+model GuestCheckIn {
+  id             String   @id @default(cuid())
+  bookingId      String   @unique
+  guestType      String   // INDIAN | FOREIGN_OCI
+  idType         String   // AADHAAR | PASSPORT | DRIVING_LICENCE | OCI
+  idNumber       String
+  idDocumentUrl  String?
+  nationality    String   @default("India")
+  passportNumber String?
+  visaNumber     String?
+  submittedAt    DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model Conversation {
+  id         String   @id @default(cuid())
+  propertyId String
+  bookingId  String?
+  guestId    String
+  hostId     String
+  updatedAt  DateTime @updatedAt
+  createdAt  DateTime @default(now())
+
+  property Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  booking  Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  guest    User      @relation("GuestConversations", fields: [guestId], references: [id], onDelete: Cascade)
+  host     User      @relation("HostConversations", fields: [hostId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@unique([propertyId, guestId])
+  @@index([guestId])
+  @@index([hostId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String   @db.Text
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
 }

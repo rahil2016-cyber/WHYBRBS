@@ -14,6 +14,7 @@ import { HostOnboardingPage } from './pages/HostOnboardingPage';
 import { HostDashboardPage } from './pages/HostDashboardPage';
 import { BecomeAHostPage } from './pages/BecomeAHostPage';
 import { BecomeAHostWizardPage } from './pages/BecomeAHostWizardPage';
+import { MessagesPage } from './pages/MessagesPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
@@ -58,7 +59,9 @@ export function App() {
         <Layout>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/explore" element={<SearchPage />} />
             <Route path="/search" element={<SearchPage />} />
+            <Route path="/stays/:id" element={<PropertyDetailPage />} />
             <Route path="/properties/:idOrSlug" element={<PropertyDetailPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
@@ -72,10 +75,26 @@ export function App() {
               }
             />
             <Route
+              path="/wishlists"
+              element={
+                <RequireAuth>
+                  <WishlistPage />
+                </RequireAuth>
+              }
+            />
+            <Route
               path="/wishlist"
               element={
                 <RequireAuth>
                   <WishlistPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/messages"
+              element={
+                <RequireAuth>
+                  <MessagesPage />
                 </RequireAuth>
               }
             />
@@ -117,6 +136,7 @@ export function App() {
 
             <Route path="/parkerdays/login" element={<AdminLoginPage />} />
             <Route path="/parkerdays" element={<AdminDashboardPage />} />
+            <Route path="/admin" element={<AdminDashboardPage />} />
           </Routes>
         </Layout>
       </BrowserRouter>

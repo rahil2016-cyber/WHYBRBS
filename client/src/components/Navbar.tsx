@@ -29,7 +29,7 @@ export function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium text-[#6E5D52] md:flex">
-          <Link to="/search" className="transition hover:text-[#2B2118]">
+          <Link to="/explore" className="transition hover:text-[#2B2118]">
             Explore Stays
           </Link>
           {user && (
@@ -37,8 +37,11 @@ export function Navbar() {
               <Link to="/trips" className="transition hover:text-[#2B2118]">
                 Trips
               </Link>
-              <Link to="/wishlist" className="flex items-center gap-1 transition hover:text-[#2B2118]">
+              <Link to="/wishlists" className="flex items-center gap-1 transition hover:text-[#2B2118]">
                 <Heart className="h-4 w-4 text-[#E56B45]" /> Wishlist
+              </Link>
+              <Link to="/messages" className="transition hover:text-[#2B2118]">
+                Messages
               </Link>
               <Link to="/support" className="flex items-center gap-1 transition hover:text-[#2B2118]">
                 <LifeBuoy className="h-4 w-4 text-[#8B72BE]" /> Support
@@ -134,7 +137,7 @@ export function Navbar() {
         <div className="border-t border-[#F2E5D7] bg-[#FFFDF9] px-4 py-3 md:hidden">
           <div className="flex flex-col gap-1.5 text-sm font-medium text-[#2B2118]">
             <Link
-              to="/search"
+              to="/explore"
               onClick={() => setMobileOpen(false)}
               className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-[#FFEFE6]/60"
             >
@@ -150,11 +153,18 @@ export function Navbar() {
                   Trips
                 </Link>
                 <Link
-                  to="/wishlist"
+                  to="/wishlists"
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-[#FFEFE6]/60"
                 >
                   <Heart className="h-4 w-4 text-[#E56B45]" /> Wishlist
+                </Link>
+                <Link
+                  to="/messages"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl px-3 py-2.5 hover:bg-[#FFEFE6]/60"
+                >
+                  Messages
                 </Link>
                 <Link
                   to="/support"

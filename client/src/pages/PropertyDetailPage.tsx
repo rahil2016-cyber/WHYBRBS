@@ -1,14 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   BadgeCheck,
   Calendar as CalendarIcon,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Grid,
   MapPin,
+  MessageSquare,
+  Minus,
+  Plus,
   Shield,
   Star,
   Tag,
   Users,
+  X,
   Zap,
 } from 'lucide-react';
 import { api } from '../api/client';
@@ -47,7 +54,12 @@ interface PropertyDetail {
   host: {
     id: string;
     fullName: string;
-    hostProfile?: { displayName: string; bio?: string; kycStatus: string } | null;
+    hostProfile?: {
+      displayName: string;
+      bio?: string;
+      kycStatus: string;
+      responseRatePct?: number;
+    } | null;
   };
   availabilityBlocks: Array<{ date: string; status: string }>;
   reviews: Array<{
@@ -75,8 +87,18 @@ interface QuoteData {
   instantBook: boolean;
 }
 
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+function toIso(year: number, month: number, day: number): string {
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 export function PropertyDetailPage() {
-  const { idOrSlug } = useParams();
+  const { idOrSlug, id } = useParams();
+  const lookupKey = idOrSlug || id;
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -84,7 +106,11 @@ export function PropertyDetailPage() {
   const [loading, setLoading] = useState(true);
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
-  const [guestsCount, setGuestsCount] = useState(2);
+  const [adults, setAdults] = useState(2);
+  const [childrenCount, setChildrenCount] = useState(0);
+  const [pets, setPets] = useState(0);
+  const [guestPopoverOpen, setGuestPopoverOpen] = useState(false);
+
   const [couponCode, setCouponCode] = useState('');
   const [guestNotes, setGuestNotes] = useState('');
   const [quoteData, setQuoteData] = useState<QuoteData | null>(null);
@@ -92,14 +118,29 @@ export function PropertyDetailPage() {
   const [bookingBusy, setBookingBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
 
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState(0);
+  const [amenitiesModalOpen, setAmenitiesModalOpen] = useState(false);
+  const [viewMonth, setViewMonth] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  });
+
   useEffect(() => {
-    if (!idOrSlug) return;
+    if (!lookupKey) return;
     setLoading(true);
-    api<{ property: PropertyDetail }>(`/api/properties/${idOrSlug}`)
+    api<{ property: PropertyDetail }>(`/api/properties/${lookupKey}`)
       .then((res) => setProperty(res.property))
       .catch(() => setProperty(null))
       .finally(() => setLoading(false));
-  }, [idOrSlug]);
+  }, [lookupKey]);
+
+  const unavailableSet = useMemo(
+    () => new Set((property?.availabilityBlocks ?? []).map((b) => b.date)),
+    [property]
+  );
+
+  const guestsCount = adults + childrenCount;
 
   const fetchQuote = async (codeOverride?: string) => {
     if (!property || !checkIn || !checkOut) return;
@@ -128,13 +169,47 @@ export function PropertyDetailPage() {
     }
   }, [checkIn, checkOut, guestsCount, property?.id]);
 
+  const handleDayClick = (iso: string) => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (iso < todayIso || unavailableSet.has(iso)) return;
+    if (!checkIn || (checkIn && checkOut)) {
+      setCheckIn(iso);
+      setCheckOut('');
+    } else if (iso <= checkIn) {
+      setCheckIn(iso);
+      setCheckOut('');
+    } else {
+      setCheckOut(iso);
+    }
+  };
+
+  const handleMessageHost = async () => {
+    if (!user) {
+      navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+    if (!property) return;
+    try {
+      await api('/api/messages/threads', {
+        method: 'POST',
+        body: JSON.stringify({
+          propertyId: property.id,
+          initialMessage: `Hi ${property.host.fullName.split(' ')[0]}, I'm interested in ${property.title}.`,
+        }),
+      });
+      navigate('/messages');
+    } catch (err) {
+      setQuoteError(err instanceof Error ? err.message : 'Could not start conversation');
+    }
+  };
+
   const handleBookNow = async () => {
     if (!user) {
-      navigate('/login');
+      navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
     if (!property || !checkIn || !checkOut) {
-      setQuoteError('Please select check-in and check-out dates');
+      setQuoteError('Please select check-in and check-out dates on the calendar');
       return;
     }
 
@@ -212,7 +287,19 @@ export function PropertyDetailPage() {
     return <div className="mx-auto max-w-6xl px-4 py-16 text-center">Property not found.</div>;
   }
 
-  const unavailableDates = property.availabilityBlocks.map((b) => b.date);
+  const galleryPhotos =
+    property.photos.length > 0
+      ? property.photos
+      : [
+          {
+            id: 'fallback',
+            url: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80',
+          },
+        ];
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const daysInMonth = new Date(viewMonth.year, viewMonth.month + 1, 0).getDate();
+  const firstDay = new Date(viewMonth.year, viewMonth.month, 1).getDay();
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:pb-10">
@@ -236,29 +323,53 @@ export function PropertyDetailPage() {
         </div>
       </div>
 
-      {/* Photo Gallery */}
-      <div className="mt-6 grid grid-cols-1 gap-3 overflow-hidden rounded-3xl md:grid-cols-2">
-        <img
-          src={
-            property.photos[0]?.url ||
-            'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80'
-          }
-          alt={property.title}
-          className="h-80 w-full object-cover md:h-[420px]"
-        />
-        <div className="grid grid-cols-2 gap-3">
-          {(property.photos.slice(1, 5).length > 0
-            ? property.photos.slice(1, 5)
-            : [property.photos[0]].filter(Boolean)
-          ).map((photo, idx) => (
-            <img
-              key={photo?.id ?? idx}
-              src={photo?.url}
-              alt={`${property.title} view ${idx + 2}`}
-              className="h-40 w-full object-cover md:h-[204px]"
-            />
-          ))}
-        </div>
+      {/* 5-Photo Bento Grid */}
+      <div className="relative mt-6 grid grid-cols-1 gap-3 overflow-hidden rounded-3xl md:grid-cols-4 md:grid-rows-2">
+        <button
+          type="button"
+          onClick={() => {
+            setLightboxIdx(0);
+            setLightboxOpen(true);
+          }}
+          className="overflow-hidden md:col-span-2 md:row-span-2"
+        >
+          <img
+            src={galleryPhotos[0]?.url}
+            alt={property.title}
+            className="h-72 w-full object-cover transition hover:scale-105 md:h-[420px]"
+          />
+        </button>
+        {[1, 2, 3, 4].map((slot) => {
+          const photo = galleryPhotos[slot] ?? galleryPhotos[0];
+          return (
+            <button
+              key={slot}
+              type="button"
+              onClick={() => {
+                setLightboxIdx(Math.min(slot, galleryPhotos.length - 1));
+                setLightboxOpen(true);
+              }}
+              className="hidden overflow-hidden md:block"
+            >
+              <img
+                src={photo.url}
+                alt={`${property.title} view ${slot + 1}`}
+                className="h-[204px] w-full object-cover transition hover:scale-105"
+              />
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={() => {
+            setLightboxIdx(0);
+            setLightboxOpen(true);
+          }}
+          className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-[#EADBC9] bg-white/95 px-4 py-2 text-xs font-bold text-[#2B2118] shadow-md hover:bg-white"
+        >
+          <Grid className="h-3.5 w-3.5" /> Show all photos ({galleryPhotos.length})
+        </button>
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
@@ -271,14 +382,24 @@ export function PropertyDetailPage() {
               </h2>
               <p className="mt-1 text-sm text-[#6E5D52]">
                 {property.maxGuests} guests · {property.bedrooms} bedrooms · {property.beds} beds ·{' '}
-                {property.bathrooms} baths
+                {property.bathrooms} baths · Response rate{' '}
+                {property.host.hostProfile?.responseRatePct ?? 100}%
               </p>
             </div>
-            {property.host.hostProfile?.kycStatus === 'APPROVED' && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAE4F7] px-3 py-1.5 text-xs font-semibold text-[#5C4491]">
-                <BadgeCheck className="h-4 w-4" /> KYC Verified Host
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {property.host.hostProfile?.kycStatus === 'APPROVED' && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAE4F7] px-3 py-1.5 text-xs font-semibold text-[#5C4491]">
+                  <BadgeCheck className="h-4 w-4" /> Verified Host
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={handleMessageHost}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-1.5 text-xs font-semibold text-[#2B2118] hover:border-[#F4845F]"
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-[#F4845F]" /> Message Host
+              </button>
+            </div>
           </div>
 
           <div>
@@ -289,9 +410,20 @@ export function PropertyDetailPage() {
           </div>
 
           <div>
-            <h3 className="font-display text-xl font-semibold">Amenities</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-xl font-semibold">Amenities</h3>
+              {Array.isArray(property.amenities) && property.amenities.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAmenitiesModalOpen(true)}
+                  className="text-xs font-semibold text-[#8B72BE] hover:underline"
+                >
+                  Show all {property.amenities.length} amenities
+                </button>
+              )}
+            </div>
             <div className="mt-3 flex flex-wrap gap-2.5">
-              {(Array.isArray(property.amenities) ? property.amenities : []).map((a) => (
+              {(Array.isArray(property.amenities) ? property.amenities.slice(0, 6) : []).map((a) => (
                 <span
                   key={a}
                   className="inline-flex items-center gap-1.5 rounded-2xl border border-[#EADBC9] bg-white px-3.5 py-2 text-sm font-medium text-[#2B2118]"
@@ -302,34 +434,87 @@ export function PropertyDetailPage() {
             </div>
           </div>
 
-          {/* Availability Calendar Notice */}
-          <div className="rounded-3xl border border-[#EADBC9] bg-[#FFFDF9] p-6">
-            <h3 className="flex items-center gap-2 font-display text-lg font-semibold">
-              <CalendarIcon className="h-5 w-5 text-[#8B72BE]" /> Availability & House Rules
-            </h3>
-            <p className="mt-2 text-sm text-[#6E5D52]">
+          {/* Interactive Availability Calendar */}
+          <div className="rounded-3xl border border-[#EADBC9] bg-white p-6">
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-2 font-display text-lg font-semibold">
+                <CalendarIcon className="h-5 w-5 text-[#8B72BE]" /> Select Check-in & Check-out
+              </h3>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setViewMonth((p) => {
+                      const d = new Date(p.year, p.month - 1, 1);
+                      return { year: d.getFullYear(), month: d.getMonth() };
+                    })
+                  }
+                  className="rounded-full p-1.5 hover:bg-[#FFF9F2]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="text-xs font-bold text-[#2B2118]">
+                  {MONTH_NAMES[viewMonth.month]} {viewMonth.year}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setViewMonth((p) => {
+                      const d = new Date(p.year, p.month + 1, 1);
+                      return { year: d.getFullYear(), month: d.getMonth() };
+                    })
+                  }
+                  className="rounded-full p-1.5 hover:bg-[#FFF9F2]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#6E5D52]">
+              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </div>
+            <div className="mt-2 grid grid-cols-7 gap-1 text-center text-xs">
+              {Array.from({ length: firstDay }).map((_, idx) => (
+                <span key={`e-${idx}`} />
+              ))}
+              {Array.from({ length: daysInMonth }).map((_, idx) => {
+                const day = idx + 1;
+                const iso = toIso(viewMonth.year, viewMonth.month, day);
+                const disabled = iso < todayIso || unavailableSet.has(iso);
+                const isStart = iso === checkIn;
+                const isEnd = iso === checkOut;
+                const inRange = checkIn && checkOut && iso > checkIn && iso < checkOut;
+
+                return (
+                  <button
+                    key={iso}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => handleDayClick(iso)}
+                    className={`h-9 rounded-xl font-semibold transition ${
+                      disabled
+                        ? 'cursor-not-allowed bg-[#F8EFE5]/50 text-[#C8B8AC] line-through'
+                        : isStart || isEnd
+                        ? 'bg-[#F4845F] text-white'
+                        : inRange
+                        ? 'bg-[#FFEFE6] text-[#B84E29]'
+                        : 'text-[#2B2118] hover:bg-[#FFF9F2]'
+                    }`}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-xs text-[#6E5D52]">
               Check-in: {property.checkInTime} · Check-out: {property.checkOutTime} · Cancellation:{' '}
               <span className="font-semibold text-[#2B2118]">{property.cancellationPolicy}</span>
             </p>
             {property.houseRules && (
-              <p className="mt-2 text-sm text-[#6E5D52]">{property.houseRules}</p>
-            )}
-            {unavailableDates.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#6E5D52]">
-                  Upcoming Unavailable Nights ({unavailableDates.length})
-                </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {unavailableDates.slice(0, 14).map((d) => (
-                    <span
-                      key={d}
-                      className="rounded-lg bg-[#FFEFE6] px-2.5 py-1 text-xs font-medium text-[#B84E29]"
-                    >
-                      {d}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              <p className="mt-1 text-xs text-[#6E5D52]">{property.houseRules}</p>
             )}
           </div>
 
@@ -374,39 +559,74 @@ export function PropertyDetailPage() {
               </span>
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="min-w-0">
-                <label className="block text-xs font-semibold text-[#6E5D52]">Check-in</label>
-                <input
-                  type="date"
-                  value={checkIn}
-                  onChange={(e) => setCheckIn(e.target.value)}
-                  className="mt-1 min-w-0 w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2 text-sm"
-                />
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2.5">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#6E5D52]">
+                  Check-in
+                </span>
+                <span className="text-sm font-semibold text-[#2B2118]">
+                  {checkIn || 'Select on calendar'}
+                </span>
               </div>
-              <div className="min-w-0">
-                <label className="block text-xs font-semibold text-[#6E5D52]">Check-out</label>
-                <input
-                  type="date"
-                  value={checkOut}
-                  onChange={(e) => setCheckOut(e.target.value)}
-                  className="mt-1 min-w-0 w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2 text-sm"
-                />
+              <div className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2.5">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#6E5D52]">
+                  Check-out
+                </span>
+                <span className="text-sm font-semibold text-[#2B2118]">
+                  {checkOut || 'Select on calendar'}
+                </span>
               </div>
             </div>
 
-            <div className="mt-3">
-              <label className="flex items-center gap-1 text-xs font-semibold text-[#6E5D52]">
-                <Users className="h-3.5 w-3.5" /> Guests (max {property.maxGuests})
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={property.maxGuests}
-                value={guestsCount}
-                onChange={(e) => setGuestsCount(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2 text-sm"
-              />
+            {/* Guest Stepper Trigger */}
+            <div className="relative mt-3">
+              <button
+                type="button"
+                onClick={() => setGuestPopoverOpen((o) => !o)}
+                className="flex w-full items-center justify-between rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-left text-sm"
+              >
+                <span className="flex items-center gap-2 font-semibold text-[#2B2118]">
+                  <Users className="h-4 w-4 text-[#8B72BE]" />
+                  {guestsCount} guest{guestsCount !== 1 ? 's' : ''}
+                  {pets > 0 ? ` · ${pets} pet${pets !== 1 ? 's' : ''}` : ''}
+                </span>
+                <span className="text-xs font-semibold text-[#6E5D52]">Edit</span>
+              </button>
+
+              {guestPopoverOpen && (
+                <div className="mt-2 rounded-2xl border border-[#EADBC9] bg-white p-4 shadow-lg">
+                  {(
+                    [
+                      ['Adults', adults, setAdults, 1, property.maxGuests],
+                      ['Children', childrenCount, setChildrenCount, 0, Math.max(0, property.maxGuests - adults)],
+                      ['Pets', pets, setPets, 0, 5],
+                    ] as const
+                  ).map(([label, val, setter, min, max]) => (
+                    <div key={label} className="flex items-center justify-between py-2">
+                      <span className="text-xs font-semibold">{label}</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={val <= min}
+                          onClick={() => setter(Math.max(min, val - 1))}
+                          className="rounded-full border border-[#EADBC9] p-1 disabled:opacity-40"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <span className="w-4 text-center text-xs font-bold">{val}</span>
+                        <button
+                          type="button"
+                          disabled={val >= max}
+                          onClick={() => setter(Math.min(max, val + 1))}
+                          className="rounded-full border border-[#EADBC9] p-1 disabled:opacity-40"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="mt-3 flex gap-2">
@@ -453,19 +673,15 @@ export function PropertyDetailPage() {
             {quoteData && (
               <div className="mt-5 space-y-2 border-t border-[#F2E5D7] pt-4 text-sm">
                 <div className="flex justify-between text-[#6E5D52]">
-                  <span>{quoteData.quote.nights} nights</span>
+                  <span>
+                    {formatINR(property.basePricePaise)} × {quoteData.quote.nights} nights
+                  </span>
                   <span>{formatINR(quoteData.quote.nightlySubtotalPaise, true)}</span>
                 </div>
                 {quoteData.quote.cleaningFeePaise > 0 && (
                   <div className="flex justify-between text-[#6E5D52]">
                     <span>Cleaning fee</span>
                     <span>{formatINR(quoteData.quote.cleaningFeePaise, true)}</span>
-                  </div>
-                )}
-                {quoteData.quote.extraGuestFeePaise > 0 && (
-                  <div className="flex justify-between text-[#6E5D52]">
-                    <span>Extra guest fee</span>
-                    <span>{formatINR(quoteData.quote.extraGuestFeePaise, true)}</span>
                   </div>
                 )}
                 {quoteData.quote.discountPaise > 0 && (
@@ -479,7 +695,7 @@ export function PropertyDetailPage() {
                   <span>{formatINR(quoteData.quote.guestServiceFeePaise, true)}</span>
                 </div>
                 <div className="flex justify-between text-[#6E5D52]">
-                  <span>GST (Accommodation + Fee)</span>
+                  <span>GST (12% / 18% slab + Fee GST)</span>
                   <span>
                     {formatINR(
                       quoteData.quote.accommodationGstPaise +
@@ -489,7 +705,7 @@ export function PropertyDetailPage() {
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-[#F2E5D7] pt-3 text-base font-bold text-[#2B2118]">
-                  <span>Total Payable (INR)</span>
+                  <span>Total Payable (₹)</span>
                   <span>{formatINR(quoteData.quote.totalPayablePaise, true)}</span>
                 </div>
               </div>
@@ -504,8 +720,8 @@ export function PropertyDetailPage() {
               {bookingBusy
                 ? 'Creating Razorpay Order...'
                 : property.instantBook
-                ? 'Reserve & Pay with Razorpay'
-                : 'Request Stay & Authorize Payment'}
+                ? 'Reserve with Razorpay'
+                : 'Request to Book with Razorpay'}
             </button>
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[#6E5D52]">
@@ -515,6 +731,72 @@ export function PropertyDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Full-Screen Photo Lightbox Modal */}
+      {lightboxOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/95 p-4 text-white">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold">
+              {lightboxIdx + 1} / {galleryPhotos.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              className="rounded-full bg-white/15 p-2 hover:bg-white/25"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="relative flex flex-1 items-center justify-center overflow-hidden">
+            <button
+              type="button"
+              onClick={() =>
+                setLightboxIdx((i) => (i - 1 + galleryPhotos.length) % galleryPhotos.length)
+              }
+              className="absolute left-3 rounded-full bg-white/20 p-3 hover:bg-white/30"
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </button>
+            <img
+              src={galleryPhotos[lightboxIdx]?.url}
+              alt={property.title}
+              className="max-h-[80vh] max-w-full rounded-2xl object-contain"
+            />
+            <button
+              type="button"
+              onClick={() => setLightboxIdx((i) => (i + 1) % galleryPhotos.length)}
+              className="absolute right-3 rounded-full bg-white/20 p-3 hover:bg-white/30"
+            >
+              <ChevronRight className="h-6 w-6" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Full Amenities Modal */}
+      {amenitiesModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-3xl border border-[#EADBC9] bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#F2E5D7] pb-3">
+              <h3 className="font-display text-xl font-bold">All Amenities</h3>
+              <button
+                type="button"
+                onClick={() => setAmenitiesModalOpen(false)}
+                className="rounded-full p-1 text-[#6E5D52]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              {(Array.isArray(property.amenities) ? property.amenities : []).map((a) => (
+                <div key={a} className="flex items-center gap-2.5 text-sm text-[#2B2118]">
+                  <CheckCircle2 className="h-4 w-4 text-[#F4845F]" /> {a}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Mobile sticky bottom reserve bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-[#EADBC9] bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur-md lg:hidden">
@@ -531,7 +813,7 @@ export function PropertyDetailPage() {
           }
           className="rounded-2xl bg-[#F4845F] px-5 py-2.5 text-xs font-bold text-white shadow-sm"
         >
-          {property.instantBook ? 'Reserve Stay' : 'Check Dates'}
+          Reserve with Razorpay
         </button>
       </div>
     </div>

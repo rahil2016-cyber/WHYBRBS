@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
 import { bookingLimiter } from '../middleware/rateLimit.js';
+import { propertyPhotoUpload } from '../middleware/upload.js';
 import {
   BookingError,
   computePropertyQuote,
@@ -108,10 +109,68 @@ router.get('/my-trips', requireAuth, async (req, res) => {
       },
       payments: { orderBy: { createdAt: 'desc' }, take: 1 },
       review: { select: { id: true, rating: true } },
+      guestCheckIn: true,
     },
   });
   res.json({ bookings });
 });
+
+// Digital Guest Pre-Check-In & Form C KYC submission
+router.post(
+  '/:id/checkin',
+  requireAuth,
+  propertyPhotoUpload.single('idDocument'),
+  async (req, res) => {
+    try {
+      const bookingId = String(req.params.id);
+      const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+      if (!booking || booking.guestId !== req.user!.id) {
+        res.status(404).json({ error: 'Booking not found' });
+        return;
+      }
+
+      const schema = z.object({
+        guestType: z.enum(['INDIAN', 'FOREIGN_OCI']),
+        idType: z.string().min(2).max(40),
+        idNumber: z.string().min(4).max(60),
+        nationality: z.string().min(2).max(80).default('India'),
+        passportNumber: z.string().max(40).optional(),
+        visaNumber: z.string().max(40).optional(),
+      });
+      const data = schema.parse(req.body);
+      const idDocumentUrl = req.file ? `/uploads/${req.file.filename}` : undefined;
+
+      const checkInRecord = await prisma.guestCheckIn.upsert({
+        where: { bookingId },
+        create: {
+          bookingId,
+          guestType: data.guestType,
+          idType: data.idType,
+          idNumber: data.idNumber,
+          idDocumentUrl: idDocumentUrl ?? null,
+          nationality: data.nationality,
+          passportNumber: data.passportNumber ?? null,
+          visaNumber: data.visaNumber ?? null,
+        },
+        update: {
+          guestType: data.guestType,
+          idType: data.idType,
+          idNumber: data.idNumber,
+          ...(idDocumentUrl ? { idDocumentUrl } : {}),
+          nationality: data.nationality,
+          passportNumber: data.passportNumber ?? null,
+          visaNumber: data.visaNumber ?? null,
+        },
+      });
+
+      res.status(201).json({ guestCheckIn: checkInRecord });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Failed to save check-in ID details',
+      });
+    }
+  }
+);
 
 router.get('/:id', requireAuth, async (req, res) => {
   const bookingId = String(req.params.id);

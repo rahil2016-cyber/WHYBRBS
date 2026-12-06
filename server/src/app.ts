@@ -16,6 +16,7 @@ import icalRoutes from './routes/ical.routes.js';
 import hostRoutes from './routes/host.routes.js';
 import guestRoutes from './routes/guest.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import messagesRoutes from './routes/messages.routes.js';
 
 export function createApp() {
   const app = express();
@@ -58,6 +59,7 @@ export function createApp() {
   app.use('/api/payments', paymentsRoutes);
   app.use('/api/ical', icalRoutes);
   app.use('/api/host', hostRoutes);
+  app.use('/api/messages', messagesRoutes);
   app.use('/api', guestRoutes);
   app.use('/api/parkerdays', adminRoutes);
 

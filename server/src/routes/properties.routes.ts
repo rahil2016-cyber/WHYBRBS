@@ -31,7 +31,11 @@ router.get('/', optionalAuth, async (req, res) => {
       maxPricePaise,
       propertyType,
       instantBook,
+      petsAllowed,
+      minBedrooms,
+      minBeds,
       amenity,
+      amenities,
       featured,
       sort = 'featured',
       page = '1',
@@ -63,6 +67,15 @@ router.get('/', optionalAuth, async (req, res) => {
     }
     if (instantBook === 'true') {
       where.instantBook = true;
+    }
+    if (petsAllowed === 'true') {
+      where.petsAllowed = true;
+    }
+    if (minBedrooms && Number(minBedrooms) > 0) {
+      where.bedrooms = { gte: Number(minBedrooms) };
+    }
+    if (minBeds && Number(minBeds) > 0) {
+      where.beds = { gte: Number(minBeds) };
     }
     if (featured === 'true') {
       where.isFeatured = true;
@@ -112,10 +125,19 @@ router.get('/', optionalAuth, async (req, res) => {
       prisma.property.count({ where }),
     ]);
 
-    // Optional amenity filter (JSON array)
-    const filtered = amenity
-      ? items.filter((p) => Array.isArray(p.amenities) && (p.amenities as string[]).includes(amenity))
-      : items;
+    // Optional amenity filter (single or comma-separated JSON array)
+    const requiredAmenities = [
+      ...(amenity ? [amenity] : []),
+      ...(amenities ? amenities.split(',').map((s) => s.trim()).filter(Boolean) : []),
+    ];
+    const filtered =
+      requiredAmenities.length > 0
+        ? items.filter(
+            (p) =>
+              Array.isArray(p.amenities) &&
+              requiredAmenities.every((reqA) => (p.amenities as string[]).includes(reqA))
+          )
+        : items;
 
     res.json({
       properties: filtered,

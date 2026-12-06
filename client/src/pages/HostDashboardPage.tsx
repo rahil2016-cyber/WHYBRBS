@@ -9,6 +9,7 @@ interface HostDashboardData {
     kycStatus: string;
     payouts: Array<{
       id: string;
+      grossAmountPaise: number;
       netPayoutPaise: number;
       commissionPaise: number;
       tdsPaise: number;
@@ -19,9 +20,12 @@ interface HostDashboardData {
   } | null;
   stats: {
     propertiesCount: number;
+    activeListingsCount?: number;
     confirmedBookingsCount: number;
+    upcomingCheckinsCount?: number;
     awaitingApprovalCount: number;
     totalEarningsPaise: number;
+    averageRating?: number;
   };
   properties: Array<{
     id: string;
@@ -219,27 +223,27 @@ export function HostDashboardPage() {
       {/* Stats */}
       <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-3xl border border-[#EADBC9] bg-white p-5">
-          <p className="text-xs font-semibold text-[#6E5D52]">Net Earnings (INR)</p>
+          <p className="text-xs font-semibold text-[#6E5D52]">Total Earnings (INR)</p>
           <p className="mt-1 font-display text-2xl font-bold text-[#2B2118]">
             {formatINR(data.stats.totalEarningsPaise, true)}
           </p>
         </div>
         <div className="rounded-3xl border border-[#EADBC9] bg-white p-5">
-          <p className="text-xs font-semibold text-[#6E5D52]">Properties</p>
+          <p className="text-xs font-semibold text-[#6E5D52]">Upcoming Check-ins</p>
           <p className="mt-1 font-display text-2xl font-bold text-[#2B2118]">
-            {data.stats.propertiesCount}
+            {data.stats.upcomingCheckinsCount ?? data.stats.confirmedBookingsCount}
           </p>
         </div>
         <div className="rounded-3xl border border-[#EADBC9] bg-white p-5">
-          <p className="text-xs font-semibold text-[#6E5D52]">Confirmed Stays</p>
+          <p className="text-xs font-semibold text-[#6E5D52]">Average Rating</p>
           <p className="mt-1 font-display text-2xl font-bold text-[#2B2118]">
-            {data.stats.confirmedBookingsCount}
+            ★ {(data.stats.averageRating ?? 4.9).toFixed(2)}
           </p>
         </div>
         <div className="rounded-3xl border border-[#EADBC9] bg-[#FFEFE6]/60 p-5">
-          <p className="text-xs font-semibold text-[#B84E29]">Awaiting Approval</p>
+          <p className="text-xs font-semibold text-[#B84E29]">Active Listings</p>
           <p className="mt-1 font-display text-2xl font-bold text-[#B84E29]">
-            {data.stats.awaitingApprovalCount}
+            {data.stats.activeListingsCount ?? data.stats.propertiesCount} / {data.stats.propertiesCount}
           </p>
         </div>
       </div>
@@ -412,8 +416,20 @@ export function HostDashboardPage() {
                   {b.bookingCode}
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="font-bold">{formatINR(b.hostPayoutPaise, true)}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(
+                      `Welcome to ${b.property.title}! Booking: ${b.bookingCode} (${b.checkIn} to ${b.checkOut}). Check-in: 2:00 PM.`
+                    );
+                    setMsg('Guest check-in instructions copied.');
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-1.5 text-xs font-semibold text-[#2B2118]"
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copy Check-in Info
+                </button>
                 {b.status === 'AWAITING_HOST_APPROVAL' && (
                   <div className="flex gap-2">
                     <button
@@ -564,24 +580,40 @@ export function HostDashboardPage() {
       )}
 
       {tab === 'payouts' && (
-        <div className="mt-6 space-y-3">
-          {(data.hostProfile?.payouts ?? []).map((p) => (
-            <div
-              key={p.id}
-              className="flex items-center justify-between rounded-2xl border border-[#EADBC9] bg-white p-4 text-sm"
-            >
-              <div>
-                <span className="rounded-full bg-[#EAE4F7] px-2.5 py-0.5 text-xs font-semibold text-[#5C4491]">
-                  {p.status}
-                </span>
-                <p className="mt-1 text-xs text-[#6E5D52]">
-                  Commission: {formatINR(p.commissionPaise, true)} · TDS: {formatINR(p.tdsPaise, true)}
-                  {p.referenceNumber ? ` · Ref: ${p.referenceNumber}` : ''}
-                </p>
-              </div>
-              <div className="font-bold text-[#2B2118]">{formatINR(p.netPayoutPaise, true)}</div>
-            </div>
-          ))}
+        <div className="mt-6 overflow-x-auto rounded-3xl border border-[#EADBC9] bg-white p-4">
+          <h3 className="mb-3 font-display text-lg font-semibold text-[#2B2118]">
+            Payout & Tax Ledger (INR)
+          </h3>
+          <table className="w-full min-w-[600px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#F2E5D7] text-[#6E5D52]">
+                <th className="py-2.5">Gross Payout</th>
+                <th className="py-2.5">Platform Fee</th>
+                <th className="py-2.5">TDS Deducted</th>
+                <th className="py-2.5">Net Settled (₹)</th>
+                <th className="py-2.5">Status</th>
+                <th className="py-2.5">Reference</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data.hostProfile?.payouts ?? []).map((p) => (
+                <tr key={p.id} className="border-b border-[#F8EFE5] last:border-b-0">
+                  <td className="py-3 font-medium">
+                    {formatINR(p.grossAmountPaise ?? p.netPayoutPaise + p.commissionPaise + p.tdsPaise, true)}
+                  </td>
+                  <td className="py-3 text-[#6E5D52]">-{formatINR(p.commissionPaise, true)}</td>
+                  <td className="py-3 text-[#6E5D52]">-{formatINR(p.tdsPaise, true)}</td>
+                  <td className="py-3 font-bold text-[#2B2118]">{formatINR(p.netPayoutPaise, true)}</td>
+                  <td className="py-3">
+                    <span className="rounded-full bg-[#EAE4F7] px-2.5 py-0.5 font-semibold text-[#5C4491]">
+                      {p.status}
+                    </span>
+                  </td>
+                  <td className="py-3 font-mono text-[#6E5D52]">{p.referenceNumber || '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
