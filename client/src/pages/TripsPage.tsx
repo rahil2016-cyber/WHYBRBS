@@ -227,6 +227,14 @@ export function TripsPage() {
                     {formatINR(b.totalPayablePaise, true)}
                   </div>
                   <div className="flex flex-wrap justify-end gap-2 sm:mt-2">
+                    {tab === 'upcoming' && b.status === 'CONFIRMED' && (
+                      <Link
+                        to={`/trips/${b.id}/guide`}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-[#1F1916] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#3A2F29]"
+                      >
+                        Arrival &amp; House Guide
+                      </Link>
+                    )}
                     {tab === 'upcoming' && b.status === 'CONFIRMED' && !b.guestCheckIn && (
                       <button
                         onClick={() => setCheckInBookingId(b.id)}

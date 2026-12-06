@@ -25,21 +25,23 @@ import { formatINR } from '../utils/format';
 const EXPLORE_CATEGORIES = [
   { id: 'All Stays', label: 'All Stays', icon: Sparkles },
   { id: 'Villas', label: 'Villas', icon: Building2 },
+  { id: 'Apartments', label: 'Apartments', icon: Building2 },
+  { id: 'Independent Houses', label: 'Private Homes', icon: Building2 },
   { id: 'Hillside Cottages', label: 'Hillside Cottages', icon: Mountain },
   { id: 'Heritage Havelis', label: 'Heritage Havelis', icon: Castle },
-  { id: 'Beachfront', label: 'Beachfront', icon: Umbrella },
+  { id: 'Farm Stays', label: 'Farm Stays', icon: Umbrella },
   { id: 'Workations', label: 'Workations', icon: Laptop },
   { id: 'Pet-Friendly', label: 'Pet-Friendly', icon: PawPrint },
   { id: 'Instant Book', label: 'Instant Book', icon: Zap },
 ] as const;
 
 const INDIA_AMENITIES = [
-  'Power Backup/Inverter',
+  'Inverter / Power Backup',
+  'RO Drinking Water',
+  '24/7 Geyser Hot Water',
   'High-speed Wi-Fi',
-  'Air Conditioning',
-  'Free Parking',
+  'Dedicated Work Desk',
   'Full Kitchen',
-  'Couple-Friendly',
 ] as const;
 
 export function SearchPage() {
@@ -89,9 +91,11 @@ export function SearchPage() {
       if (instantBook || activeCategory === 'Instant Book') q.set('instantBook', 'true');
       if (activeCategory === 'Pet-Friendly') q.set('petsAllowed', 'true');
       if (activeCategory === 'Villas') q.set('propertyType', 'Villa');
+      if (activeCategory === 'Apartments') q.set('propertyType', 'Apartment');
+      if (activeCategory === 'Independent Houses') q.set('propertyType', 'Independent House');
       if (activeCategory === 'Hillside Cottages') q.set('propertyType', 'Cottage');
-      if (activeCategory === 'Heritage Havelis') q.set('propertyType', 'Heritage Home');
-      if (activeCategory === 'Beachfront' && !city.trim()) q.set('city', 'Goa');
+      if (activeCategory === 'Heritage Havelis') q.set('propertyType', 'Heritage Haveli');
+      if (activeCategory === 'Farm Stays') q.set('propertyType', 'Farm Stay');
       if (activeCategory === 'Workations') q.set('amenity', 'Dedicated Workspace');
       if (sort) q.set('sort', sort);
 

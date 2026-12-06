@@ -17,6 +17,8 @@ import { BecomeAHostPage } from './pages/BecomeAHostPage';
 import { BecomeAHostWizardPage } from './pages/BecomeAHostWizardPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { GuestCheckInPage } from './pages/GuestCheckInPage';
+import { TripGuidePage } from './pages/TripGuidePage';
+import { ReportDamagePage } from './pages/ReportDamagePage';
 import { LegalPage } from './pages/LegalPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -90,6 +92,22 @@ export function App() {
               element={
                 <RequireAuth>
                   <GuestCheckInPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/trips/:id/guide"
+              element={
+                <RequireAuth>
+                  <TripGuidePage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/trips/:id/report-damage"
+              element={
+                <RequireAuth>
+                  <ReportDamagePage />
                 </RequireAuth>
               }
             />

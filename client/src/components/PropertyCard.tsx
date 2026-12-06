@@ -8,6 +8,10 @@ export interface PropertySummary {
   slug: string;
   title: string;
   propertyType: string;
+  roomType?: string;
+  wifiSpeedMbps?: number | null;
+  weeklyDiscountPct?: number;
+  monthlyDiscountPct?: number;
   city: string;
   state: string;
   latitude?: number | null;
@@ -64,6 +68,9 @@ export function PropertyCard({
 
         {/* Badges */}
         <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#1F1916] shadow-xs">
+            {property.roomType || 'Entire Home'}
+          </span>
           {isVerified && (
             <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#5C4491] shadow-xs">
               <BadgeCheck className="h-3 w-3 text-[#8B72BE]" /> Verified
@@ -141,7 +148,13 @@ export function PropertyCard({
             </h3>
             <p className="mt-0.5 text-xs text-[#6E5D52]">
               {property.bedrooms} Bedroom{property.bedrooms !== 1 ? 's' : ''} · {property.maxGuests} Guests
+              {property.wifiSpeedMbps ? ` · ${property.wifiSpeedMbps} Mbps Wi-Fi` : ''}
             </p>
+            {(Boolean(property.weeklyDiscountPct) || Boolean(property.monthlyDiscountPct)) && (
+              <p className="mt-1 inline-block rounded-full bg-[#EFE3D6] px-2 py-0.5 text-[10px] font-bold text-[#1F1916]">
+                {property.monthlyDiscountPct ? `${property.monthlyDiscountPct}% Monthly` : `${property.weeklyDiscountPct}% Weekly`} Stay Discount
+              </p>
+            )}
           </div>
           <div className="shrink-0 text-right">
             <p className="inline-flex items-center gap-1 text-xs font-semibold text-[#1C1917]">

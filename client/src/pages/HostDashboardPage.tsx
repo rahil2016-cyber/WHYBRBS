@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Calendar, Check, Copy, Plus, RefreshCw, Upload, X } from 'lucide-react';
 import { api } from '../api/client';
 import { formatDateRange, formatINR } from '../utils/format';
@@ -444,6 +445,14 @@ export function HostDashboardPage({
                 >
                   <Copy className="h-3.5 w-3.5" /> Copy Check-in Info
                 </button>
+                {['CONFIRMED', 'COMPLETED'].includes(b.status) && (
+                  <Link
+                    to={`/trips/${b.id}/report-damage`}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                  >
+                    Report Property Damage
+                  </Link>
+                )}
                 {b.status === 'AWAITING_HOST_APPROVAL' && (
                   <div className="flex gap-2">
                     <button

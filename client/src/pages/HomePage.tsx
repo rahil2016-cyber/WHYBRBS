@@ -18,12 +18,12 @@ import { LuxurySearchBar } from '../components/LuxurySearchBar';
 import { useAuth } from '../context/AuthContext';
 
 const CATEGORIES = [
-  { label: 'All', icon: Sparkles, query: {} },
-  { label: 'Hotels', icon: Building2, query: { propertyType: 'Hotel' } },
+  { label: 'All Stays', icon: Sparkles, query: {} },
   { label: 'Villas', icon: Building2, query: { propertyType: 'Villa' } },
-  { label: 'Hillside Cottages', icon: Mountain, query: { propertyType: 'Cabin' } },
-  { label: 'Heritage Havelis', icon: Castle, query: { propertyType: 'Heritage Home' } },
-  { label: 'Beachfront', icon: Umbrella, query: { city: 'Goa' } },
+  { label: 'Apartments', icon: Building2, query: { propertyType: 'Apartment' } },
+  { label: 'Private Homes', icon: Building2, query: { propertyType: 'Independent House' } },
+  { label: 'Hillside Cottages', icon: Mountain, query: { propertyType: 'Cottage' } },
+  { label: 'Heritage Havelis', icon: Castle, query: { propertyType: 'Heritage Haveli' } },
   { label: 'Workations', icon: Laptop, query: { amenity: 'Dedicated Workspace' } },
 ] as const;
 
@@ -36,7 +36,7 @@ export function HomePage() {
   const [adults, setAdults] = useState(2);
   const [childrenCount, setChildrenCount] = useState(0);
   const [pets, setPets] = useState(0);
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [selectedCategory, setSelectedCategory] = useState<string>('All Stays');
   const [properties, setProperties] = useState<PropertySummary[]>([]);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [heroCopy, setHeroCopy] = useState({

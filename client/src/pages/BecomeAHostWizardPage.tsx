@@ -21,27 +21,27 @@ import { formatINR } from '../utils/format';
 import { PropertyCard } from '../components/PropertyCard';
 
 const PROPERTY_TYPES = [
-  'Hotel',
   'Villa',
   'Apartment',
-  'House',
-  'Guesthouse',
+  'Independent House',
+  'Hillside Cottage',
+  'Heritage Haveli',
   'Farm Stay',
-  'Boutique Stay',
+  'Workation Home',
 ] as const;
 
-const SPACE_TYPES = ['Entire Place', 'Private Room', 'Shared Room'] as const;
+const SPACE_TYPES = ['Entire Home', 'Private Room', 'Shared Room'] as const;
 
 const AMENITIES_LIST = [
-  'Wi-Fi',
-  'AC',
-  'Power Backup',
-  'Workspace',
-  'TV',
-  'Kitchen',
+  'Inverter / Power Backup',
+  'RO Drinking Water',
+  '24/7 Geyser Hot Water',
+  'High-speed Wi-Fi',
+  'Dedicated Work Desk',
+  'Air Conditioning',
+  'Full Kitchen',
   'Washing Machine',
   'Free Parking',
-  'Geyser/Hot Water',
   'Pool',
   'Balcony',
 ] as const;
@@ -104,6 +104,15 @@ interface WizardState {
   partiesAllowed: boolean;
   baseRupees: string;
   cleaningRupees: string;
+  securityDepositRupees: string;
+  checkInMethod: 'SELF_CHECKIN_SMART_LOCK' | 'LOCKBOX' | 'HOST_GREETING' | 'CARETAKER_HANDOVER';
+  wifiSpeedMbps: string;
+  wifiNetworkName: string;
+  wifiPassword: string;
+  caretakerName: string;
+  caretakerPhone: string;
+  societyGateInstructions: string;
+  accessPinOrInstructions: string;
   newListingPromo: boolean;
   weeklyDiscountPct: number;
   monthlyDiscountPct: number;
@@ -122,7 +131,7 @@ interface WizardState {
 const INITIAL_STATE: WizardState = {
   propertyId: null,
   propertyType: 'Villa',
-  roomType: 'Entire Place',
+  roomType: 'Entire Home',
   addressLine: '',
   landmark: '',
   locality: '',
@@ -136,7 +145,7 @@ const INITIAL_STATE: WizardState = {
   beds: 2,
   bathrooms: 2,
   bathroomType: 'Private',
-  amenities: ['Wi-Fi', 'AC', 'Geyser/Hot Water'],
+  amenities: ['Inverter / Power Backup', 'RO Drinking Water', '24/7 Geyser Hot Water'],
   safetyItems: ['First Aid Kit'],
   title: '',
   highlightTags: ['Sunlit', 'Peaceful'],
@@ -151,6 +160,15 @@ const INITIAL_STATE: WizardState = {
   partiesAllowed: false,
   baseRupees: '4500',
   cleaningRupees: '500',
+  securityDepositRupees: '0',
+  checkInMethod: 'HOST_GREETING',
+  wifiSpeedMbps: '100',
+  wifiNetworkName: '',
+  wifiPassword: '',
+  caretakerName: '',
+  caretakerPhone: '',
+  societyGateInstructions: '',
+  accessPinOrInstructions: '',
   newListingPromo: true,
   weeklyDiscountPct: 10,
   monthlyDiscountPct: 20,
@@ -272,6 +290,15 @@ export function BecomeAHostWizardPage() {
       bathroomType: form.bathroomType,
       basePricePaise: Math.max(50_000, basePaise),
       cleaningFeePaise: cleaningPaise,
+      securityDepositPaise: Math.max(0, Math.round((Number(form.securityDepositRupees) || 0) * 100)),
+      checkInMethod: form.checkInMethod,
+      wifiSpeedMbps: form.wifiSpeedMbps ? Number(form.wifiSpeedMbps) : null,
+      wifiNetworkName: form.wifiNetworkName.trim() || undefined,
+      wifiPassword: form.wifiPassword.trim() || undefined,
+      caretakerName: form.caretakerName.trim() || undefined,
+      caretakerPhone: form.caretakerPhone.trim() || undefined,
+      societyGateInstructions: form.societyGateInstructions.trim() || undefined,
+      accessPinOrInstructions: form.accessPinOrInstructions.trim() || undefined,
       instantBook: form.instantBook,
       amenities: form.amenities,
       safetyItems: form.safetyItems,
@@ -1018,6 +1045,81 @@ export function BecomeAHostWizardPage() {
                   className="mt-1 w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm"
                 />
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#6E5D52]">
+                  Refundable Security Deposit (₹, optional)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={form.securityDepositRupees}
+                  onChange={(e) => setForm({ ...form, securityDepositRupees: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#6E5D52]">
+                  Check-In Method
+                </label>
+                <select
+                  value={form.checkInMethod}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      checkInMethod: e.target.value as WizardState['checkInMethod'],
+                    })
+                  }
+                  className="mt-1 w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm"
+                >
+                  <option value="HOST_GREETING">Host Greeting</option>
+                  <option value="CARETAKER_HANDOVER">Caretaker Handover</option>
+                  <option value="SELF_CHECKIN_SMART_LOCK">Self Check-In (Smart Lock)</option>
+                  <option value="LOCKBOX">Lockbox</option>
+                </select>
+              </div>
+              <input
+                placeholder="Wi-Fi Speed (Mbps, e.g. 150)"
+                type="number"
+                value={form.wifiSpeedMbps}
+                onChange={(e) => setForm({ ...form, wifiSpeedMbps: e.target.value })}
+                className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm"
+              />
+              <input
+                placeholder="Caretaker Name (optional)"
+                value={form.caretakerName}
+                onChange={(e) => setForm({ ...form, caretakerName: e.target.value })}
+                className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm"
+              />
+              <input
+                placeholder="Caretaker Phone (+91...)"
+                value={form.caretakerPhone}
+                onChange={(e) => setForm({ ...form, caretakerPhone: e.target.value })}
+                className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm"
+              />
+              <input
+                placeholder="Wi-Fi Network Name (hidden until 24h before check-in)"
+                value={form.wifiNetworkName}
+                onChange={(e) => setForm({ ...form, wifiNetworkName: e.target.value })}
+                className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm"
+              />
+              <input
+                placeholder="Wi-Fi Password (hidden until 24h before check-in)"
+                value={form.wifiPassword}
+                onChange={(e) => setForm({ ...form, wifiPassword: e.target.value })}
+                className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm"
+              />
+              <input
+                placeholder="Society Gate / MyGate / NoBrokerHood Instructions"
+                value={form.societyGateInstructions}
+                onChange={(e) => setForm({ ...form, societyGateInstructions: e.target.value })}
+                className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm sm:col-span-2"
+              />
+              <input
+                placeholder="Smart Lock / Lockbox PIN & Arrival Instructions (hidden until 24h prior)"
+                value={form.accessPinOrInstructions}
+                onChange={(e) => setForm({ ...form, accessPinOrInstructions: e.target.value })}
+                className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm sm:col-span-2"
+              />
             </div>
 
             <div className="rounded-2xl border border-[#EADBC9] bg-[#FFF9F2] p-4 text-sm">
@@ -1183,7 +1285,7 @@ export function BecomeAHostWizardPage() {
                   className="mt-0.5 accent-[#C97353]"
                 />
                 <span>
-                  I confirm this property complies with local RWA / housing society bye-laws, State Tourism registration rules, and FRRO Form C reporting requirements for foreign guests.
+                  I confirm this private residential homestay complies with RWA / Housing Society NOC &amp; visitor gate-pass rules, State Homestay Tourism Registration (e.g. Karnataka, Goa, Kerala, Himachal), FRRO Form C reporting, and enforces a strict <strong>No Unauthorized Parties / No Commercial Liquor Service</strong> policy.
                 </span>
               </label>
             </div>

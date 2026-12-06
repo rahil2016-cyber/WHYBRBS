@@ -212,14 +212,35 @@ router.get('/:idOrSlug', optionalAuth, async (req, res) => {
     return;
   }
 
-  res.json({ property });
+  // Strip sensitive check-in secrets from public property responses
+  const sanitized = isOwnerOrAdmin
+    ? property
+    : {
+        ...property,
+        wifiPassword: null,
+        accessPinOrInstructions: null,
+        caretakerPhone: null,
+      };
+
+  res.json({ property: sanitized });
 });
 
 const propertyBodySchema = z.object({
   title: z.string().min(5).max(140),
   description: z.string().min(20).max(5000),
   propertyType: z.string().min(2).max(50),
-  roomType: z.string().default('Entire place'),
+  roomType: z.string().default('Entire Home'),
+  caretakerName: z.string().max(100).optional(),
+  caretakerPhone: z.string().max(24).optional(),
+  checkInMethod: z
+    .enum(['SELF_CHECKIN_SMART_LOCK', 'LOCKBOX', 'HOST_GREETING', 'CARETAKER_HANDOVER'])
+    .default('HOST_GREETING'),
+  wifiSpeedMbps: z.coerce.number().int().min(1).max(2000).nullable().optional(),
+  societyGateInstructions: z.string().max(1000).optional(),
+  wifiNetworkName: z.string().max(100).optional(),
+  wifiPassword: z.string().max(100).optional(),
+  accessPinOrInstructions: z.string().max(1000).optional(),
+  applianceTips: z.string().max(1500).optional(),
   city: z.string().min(2).max(80),
   state: z.string().min(2).max(80),
   addressLine: z.string().min(5).max(240),

@@ -40,6 +40,13 @@ interface PropertyDetail {
   weekendPricePaise: number | null;
   cleaningFeePaise: number;
   extraGuestFeePaise: number;
+  securityDepositPaise?: number;
+  weeklyDiscountPct?: number | null;
+  monthlyDiscountPct?: number | null;
+  caretakerName?: string | null;
+  checkInMethod?: string | null;
+  wifiSpeedMbps?: number | null;
+  societyGateInstructions?: string | null;
   instantBook: boolean;
   amenities: string[];
   houseRules: string | null;
@@ -413,6 +420,27 @@ export function PropertyDetailPage() {
         <div className="space-y-8 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#EADBC9] bg-white p-6">
             <div>
+              <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#F3EAE0] px-2.5 py-0.5 text-xs font-semibold text-[#1F1916]">
+                  {property.roomType || 'Entire Home'}
+                </span>
+                {property.checkInMethod && (
+                  <span className="rounded-full bg-[#EAE4F7] px-2.5 py-0.5 text-xs font-semibold text-[#5C4491]">
+                    {property.checkInMethod === 'SELF_CHECKIN_SMART_LOCK'
+                      ? 'Self Check-In · Smart Lock'
+                      : property.checkInMethod === 'LOCKBOX'
+                        ? 'Self Check-In · Lockbox'
+                        : property.checkInMethod === 'CARETAKER_HANDOVER'
+                          ? 'Caretaker Key Handover'
+                          : 'Host Greeting'}
+                  </span>
+                )}
+                {property.wifiSpeedMbps && (
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                    Verified {property.wifiSpeedMbps} Mbps Wi-Fi
+                  </span>
+                )}
+              </div>
               <h2 className="font-display text-xl font-semibold">
                 Hosted by {property.host.hostProfile?.displayName || property.host.fullName}
               </h2>
@@ -420,6 +448,14 @@ export function PropertyDetailPage() {
                 {property.maxGuests} guests · {property.bedrooms} bedrooms · {property.beds} beds ·{' '}
                 {property.bathrooms} baths · Response rate{' '}
                 {property.host.hostProfile?.responseRatePct ?? 100}%
+              </p>
+              {property.caretakerName && (
+                <p className="mt-1 text-xs font-medium text-[#6E5D52]">
+                  On-site Caretaker: <span className="text-[#1F1916]">{property.caretakerName}</span> (contact unlocks 24h before check-in)
+                </p>
+              )}
+              <p className="mt-1 text-[11px] text-[#8E7D70]">
+                Exact street pin, society gate pass &amp; Wi-Fi credentials unlock automatically 24 hours before check-in.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -744,6 +780,14 @@ export function PropertyDetailPage() {
                   <span>Total Payable (₹)</span>
                   <span>{formatINR(quoteData.quote.totalPayablePaise, true)}</span>
                 </div>
+                {(property.securityDepositPaise ?? 0) > 0 && (
+                  <div className="mt-2 rounded-xl border border-[#EADBC9] bg-[#FAF5EE] px-3 py-2 text-xs text-[#6E5D52]">
+                    <span className="font-semibold text-[#1F1916]">
+                      Refundable Security Deposit: {formatINR(property.securityDepositPaise!, true)}
+                    </span>{' '}
+                    — Not charged upfront; auto-released 48h after checkout if no damage is reported.
+                  </div>
+                )}
               </div>
             )}
 

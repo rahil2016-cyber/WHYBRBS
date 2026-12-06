@@ -350,4 +350,130 @@ router.post('/:id/cancel', requireAuth, async (req, res) => {
   }
 });
 
+// Auto-Unlocked Arrival & House Guide (24h prior to check-in)
+router.get('/:id/guide', requireAuth, async (req, res) => {
+  const bookingId = String(req.params.id);
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: {
+      property: true,
+      host: { select: { fullName: true, phone: true } },
+    },
+  });
+
+  if (!booking) {
+    res.status(404).json({ error: 'Booking not found' });
+    return;
+  }
+
+  const isGuest = booking.guestId === req.user!.id;
+  const isHostOrAdmin =
+    booking.hostId === req.user!.id ||
+    req.user!.role === 'ADMIN' ||
+    req.user!.role === 'SUPER_ADMIN';
+
+  if (!isGuest && !isHostOrAdmin) {
+    res.status(403).json({ error: 'Forbidden' });
+    return;
+  }
+
+  const checkInDateTime = new Date(`${booking.checkIn}T14:00:00+05:30`);
+  const unlocksAt = new Date(checkInDateTime.getTime() - 24 * 60 * 60 * 1000);
+  const unlocked = isHostOrAdmin || (booking.status === 'CONFIRMED' && new Date() >= unlocksAt);
+
+  if (!unlocked) {
+    res.json({
+      unlocked: false,
+      unlocksAt: unlocksAt.toISOString(),
+      bookingCode: booking.bookingCode,
+      checkIn: booking.checkIn,
+      checkOut: booking.checkOut,
+      propertyTitle: booking.property.title,
+      city: booking.property.city,
+    });
+    return;
+  }
+
+  const fullAddress = `${booking.property.addressLine}, ${booking.property.city}, ${booking.property.state}`;
+  const mapsUrl =
+    booking.property.latitude && booking.property.longitude
+      ? `https://maps.google.com/?q=${booking.property.latitude},${booking.property.longitude}`
+      : `https://maps.google.com/?q=${encodeURIComponent(fullAddress)}`;
+
+  res.json({
+    unlocked: true,
+    bookingCode: booking.bookingCode,
+    checkIn: booking.checkIn,
+    checkOut: booking.checkOut,
+    checkInTime: booking.property.checkInTime,
+    checkOutTime: booking.property.checkOutTime,
+    propertyTitle: booking.property.title,
+    fullAddress,
+    mapsUrl,
+    checkInMethod: booking.property.checkInMethod,
+    societyGateInstructions: booking.property.societyGateInstructions,
+    accessPinOrInstructions: booking.property.accessPinOrInstructions,
+    wifiNetworkName: booking.property.wifiNetworkName,
+    wifiPassword: booking.property.wifiPassword,
+    wifiSpeedMbps: booking.property.wifiSpeedMbps,
+    caretakerName: booking.property.caretakerName,
+    caretakerPhone: booking.property.caretakerPhone,
+    hostName: booking.host.fullName,
+    hostPhone: booking.host.phone,
+    applianceTips: booking.property.applianceTips,
+  });
+});
+
+// Host Post-Stay Damage Protection Claim (within 24h of checkout)
+router.post(
+  '/:id/report-damage',
+  requireAuth,
+  propertyPhotoUpload.array('photos', 5),
+  async (req, res) => {
+    try {
+      const bookingId = String(req.params.id);
+      const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+      if (!booking || booking.hostId !== req.user!.id) {
+        res.status(404).json({ error: 'Booking not found' });
+        return;
+      }
+
+      const schema = z.object({
+        description: z.string().min(10).max(2000),
+        amountPaise: z.coerce.number().int().min(10_000),
+      });
+      const data = schema.parse(req.body);
+      const files = (req.files as Express.Multer.File[]) ?? [];
+      const photoUrls = files.map((f) => `/uploads/${f.filename}`);
+
+      const claim = await prisma.damageClaim.create({
+        data: {
+          bookingId,
+          hostId: req.user!.id,
+          description: data.description,
+          amountPaise: data.amountPaise,
+          photoUrls,
+          status: 'OPEN',
+        },
+      });
+
+      await logAudit({
+        actorId: req.user!.id,
+        actorRole: req.user!.role,
+        action: 'DAMAGE_CLAIM_FILED',
+        entityType: 'DamageClaim',
+        entityId: claim.id,
+        metadata: { bookingId, amountPaise: data.amountPaise },
+        req,
+      });
+
+      res.status(201).json({ claim });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Failed to file damage claim',
+      });
+    }
+  }
+);
+
 export default router;

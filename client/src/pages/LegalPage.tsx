@@ -29,7 +29,12 @@ export function LegalPage({ type }: { type: LegalType }) {
                 <strong className="text-[#1F1916]">2. Anti-Circumvention:</strong> All booking inquiries, reservations, and INR payments must be completed exclusively through JUSTBRB. Soliciting or accepting off-platform cash/UPI payments to bypass platform fees or escrow protections is strictly prohibited and may result in account suspension.
               </p>
               <p>
-                <strong className="text-[#1F1916]">3. Local Compliance:</strong> Hosts are solely responsible for RWA/housing society approvals, State Tourism registrations, and FRRO Form C reporting for foreign guests within 24 hours of arrival.
+                <strong className="text-[#1F1916]">3. Residential Homestay, RWA &amp; State Tourism Compliance:</strong>{' '}
+                JUSTBRB is a marketplace exclusively for private stays, homestays, villas, apartments, and cottages. Hosts are solely responsible for obtaining RWA / Housing Society No-Objection Certificates (NOC) and visitor gate-pass approvals, maintaining valid State Homestay Tourism Registrations (e.g., Karnataka, Goa, Kerala, Himachal Pradesh), and submitting FRRO Form C for foreign guests within 24 hours of arrival.
+              </p>
+              <p>
+                <strong className="text-[#1F1916]">4. Strict No Unauthorized Parties &amp; No Commercial Liquor Policy:</strong>{' '}
+                Guests must respect residential quiet hours (10:00 PM – 7:00 AM), society bylaws, and maximum occupancy limits. Unauthorized commercial events, loud parties, and unlicensed commercial liquor service on residential premises are strictly prohibited and may result in immediate stay termination and forfeiture of security deposit.
               </p>
             </>
           )}

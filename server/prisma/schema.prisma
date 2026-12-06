@@ -161,14 +161,30 @@ model HostProfile {
   @@index([kycStatus])
 }
 
+enum CheckInMethod {
+  SELF_CHECKIN_SMART_LOCK
+  LOCKBOX
+  HOST_GREETING
+  CARETAKER_HANDOVER
+}
+
 model Property {
   id                   String         @id @default(cuid())
   hostId               String
   title                String
   slug                 String         @unique
   description          String         @db.Text
-  propertyType         String         // Villa, Cottage, Loft, Heritage Home, Apartment, Cabin, Farmhouse
-  roomType             String         @default("Entire place")
+  propertyType         String         // Villa, Apartment, Independent House, Hillside Cottage, Heritage Haveli, Farm Stay, Workation Home
+  roomType             String         @default("Entire Home")
+  caretakerName        String?
+  caretakerPhone       String?
+  checkInMethod        CheckInMethod  @default(HOST_GREETING)
+  wifiSpeedMbps        Int?
+  societyGateInstructions String?     @db.Text
+  wifiNetworkName      String?
+  wifiPassword         String?
+  accessPinOrInstructions String?     @db.Text
+  applianceTips        String?        @db.Text
   city                 String
   state                String
   country              String         @default("India")
@@ -326,6 +342,7 @@ model Booking {
   guestCheckIn       GuestCheckIn?
   conversations      Conversation[]
   notificationLogs   NotificationLog[]
+  damageClaims       DamageClaim[]
 
   @@index([guestId, status])
   @@index([hostId, status])
@@ -607,4 +624,19 @@ model NotificationLog {
 
   @@index([bookingId, channel])
   @@index([status])
+}
+
+model DamageClaim {
+  id          String   @id @default(cuid())
+  bookingId   String
+  hostId      String
+  description String   @db.Text
+  amountPaise Int
+  photoUrls   Json     // String[]
+  status      String   @default("OPEN") // OPEN | UNDER_REVIEW | APPROVED | REJECTED
+  createdAt   DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
 }
