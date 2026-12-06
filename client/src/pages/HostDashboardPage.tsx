@@ -580,40 +580,65 @@ export function HostDashboardPage() {
       )}
 
       {tab === 'payouts' && (
-        <div className="mt-6 overflow-x-auto rounded-3xl border border-[#EADBC9] bg-white p-4">
-          <h3 className="mb-3 font-display text-lg font-semibold text-[#2B2118]">
-            Payout & Tax Ledger (INR)
-          </h3>
-          <table className="w-full min-w-[600px] text-left text-xs">
-            <thead>
-              <tr className="border-b border-[#F2E5D7] text-[#6E5D52]">
-                <th className="py-2.5">Gross Payout</th>
-                <th className="py-2.5">Platform Fee</th>
-                <th className="py-2.5">TDS Deducted</th>
-                <th className="py-2.5">Net Settled (₹)</th>
-                <th className="py-2.5">Status</th>
-                <th className="py-2.5">Reference</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data.hostProfile?.payouts ?? []).map((p) => (
-                <tr key={p.id} className="border-b border-[#F8EFE5] last:border-b-0">
-                  <td className="py-3 font-medium">
-                    {formatINR(p.grossAmountPaise ?? p.netPayoutPaise + p.commissionPaise + p.tdsPaise, true)}
-                  </td>
-                  <td className="py-3 text-[#6E5D52]">-{formatINR(p.commissionPaise, true)}</td>
-                  <td className="py-3 text-[#6E5D52]">-{formatINR(p.tdsPaise, true)}</td>
-                  <td className="py-3 font-bold text-[#2B2118]">{formatINR(p.netPayoutPaise, true)}</td>
-                  <td className="py-3">
-                    <span className="rounded-full bg-[#EAE4F7] px-2.5 py-0.5 font-semibold text-[#5C4491]">
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="py-3 font-mono text-[#6E5D52]">{p.referenceNumber || '-'}</td>
+        <div className="mt-6">
+          {/* Mobile Card View */}
+          <div className="space-y-3 md:hidden">
+            {(data.hostProfile?.payouts ?? []).map((p) => (
+              <div key={p.id} className="rounded-2xl border border-[#EADBC9] bg-white p-4 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-[#EAE4F7] px-2.5 py-0.5 font-semibold text-[#5C4491]">
+                    {p.status}
+                  </span>
+                  <span className="text-base font-bold text-[#2B2118]">
+                    {formatINR(p.netPayoutPaise, true)}
+                  </span>
+                </div>
+                <p className="mt-2 text-[#6E5D52]">
+                  Gross: {formatINR(p.grossAmountPaise ?? p.netPayoutPaise + p.commissionPaise + p.tdsPaise, true)} · Fee: -{formatINR(p.commissionPaise, true)} · TDS: -{formatINR(p.tdsPaise, true)}
+                </p>
+                {p.referenceNumber && (
+                  <p className="mt-1 font-mono text-[#6E5D52]">Ref: {p.referenceNumber}</p>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden overflow-x-auto rounded-3xl border border-[#EADBC9] bg-white p-4 md:block">
+            <h3 className="mb-3 font-display text-lg font-semibold text-[#2B2118]">
+              Payout & Tax Ledger (INR)
+            </h3>
+            <table className="w-full min-w-[600px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#F2E5D7] text-[#6E5D52]">
+                  <th className="py-2.5">Gross Payout</th>
+                  <th className="py-2.5">Platform Fee</th>
+                  <th className="py-2.5">TDS Deducted</th>
+                  <th className="py-2.5">Net Settled (₹)</th>
+                  <th className="py-2.5">Status</th>
+                  <th className="py-2.5">Reference</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {(data.hostProfile?.payouts ?? []).map((p) => (
+                  <tr key={p.id} className="border-b border-[#F8EFE5] last:border-b-0">
+                    <td className="py-3 font-medium">
+                      {formatINR(p.grossAmountPaise ?? p.netPayoutPaise + p.commissionPaise + p.tdsPaise, true)}
+                    </td>
+                    <td className="py-3 text-[#6E5D52]">-{formatINR(p.commissionPaise, true)}</td>
+                    <td className="py-3 text-[#6E5D52]">-{formatINR(p.tdsPaise, true)}</td>
+                    <td className="py-3 font-bold text-[#2B2118]">{formatINR(p.netPayoutPaise, true)}</td>
+                    <td className="py-3">
+                      <span className="rounded-full bg-[#EAE4F7] px-2.5 py-0.5 font-semibold text-[#5C4491]">
+                        {p.status}
+                      </span>
+                    </td>
+                    <td className="py-3 font-mono text-[#6E5D52]">{p.referenceNumber || '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

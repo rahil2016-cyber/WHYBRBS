@@ -93,16 +93,16 @@ export function HomePage() {
   return (
     <div>
       {/* Split Flagship Luxury Hero */}
-      <section className="relative bg-gradient-to-br from-[#FFF9F2] via-[#FFEFE6] to-[#EAE4F7] px-4 py-12 sm:px-6 lg:py-16">
+      <section className="relative bg-gradient-to-br from-[#FFF9F2] via-[#FFEFE6] to-[#EAE4F7] px-4 py-10 sm:px-6 lg:px-10 lg:py-16">
         <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col items-center gap-10 lg:flex-row lg:items-center lg:gap-12">
+          <div className="flex flex-col items-center gap-8 lg:flex-row lg:items-center lg:gap-12">
             {/* Left Column (55%) */}
             <div className="w-full lg:w-[55%]">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#8B72BE] shadow-xs">
                 <Sparkles className="h-3.5 w-3.5 text-[#F4845F]" />
                 {heroCopy.eyebrow}
               </span>
-              <h1 className="mt-4 font-display text-4xl font-bold leading-tight tracking-tight text-[#2B2118] sm:text-5xl lg:text-[54px]">
+              <h1 className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-[#2B2118] sm:text-5xl lg:text-6xl">
                 {heroCopy.headline}
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-[#6E5D52] sm:text-lg">
@@ -184,9 +184,9 @@ export function HomePage() {
       </section>
 
       {/* Category Filter Bar & Listings */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.label}

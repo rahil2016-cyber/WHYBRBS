@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, MapPin, Minus, Plus, Search, Users } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, MapPin, Minus, Plus, Search, Users, X } from 'lucide-react';
 
 interface LuxurySearchBarProps {
   city: string;
@@ -52,6 +52,7 @@ export function LuxurySearchBar(props: LuxurySearchBarProps) {
   } = props;
 
   const [openPopover, setOpenPopover] = useState<'dates' | 'guests' | null>(null);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [viewDate, setViewDate] = useState(() => {
     const now = new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
@@ -99,14 +100,176 @@ export function LuxurySearchBar(props: LuxurySearchBarProps) {
   }`;
 
   return (
-    <form
-      ref={containerRef}
-      onSubmit={(e) => {
-        setOpenPopover(null);
-        onSubmit(e);
-      }}
-      className="relative mt-8 grid grid-cols-1 gap-2.5 rounded-3xl border border-[#EADBC9] bg-white/95 p-3 shadow-xl backdrop-blur-md md:grid-cols-12 md:items-center"
-    >
+    <>
+      {/* Mobile Compact Pill Trigger (< 768px) */}
+      <button
+        type="button"
+        onClick={() => setMobileSheetOpen(true)}
+        className="mt-6 flex min-h-[54px] w-full items-center gap-3 rounded-full border border-[#EADBC9] bg-white px-4 py-3 text-left shadow-md md:hidden"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFEFE6] text-[#F4845F]">
+          <Search className="h-4 w-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-[#2B2118]">
+            {city.trim() ? city.trim() : 'Where to?'}
+          </p>
+          <p className="truncate text-xs text-[#6E5D52]">
+            {checkIn ? `${formatShortDate(checkIn)} – ${formatShortDate(checkOut)}` : 'Any week'} · {guestsLabel}
+          </p>
+        </div>
+      </button>
+
+      {/* Mobile Full-Screen Search Sheet */}
+      {mobileSheetOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#FFF9F2] md:hidden">
+          <div className="flex items-center justify-between border-b border-[#EADBC9] bg-white px-4 py-3">
+            <span className="font-display text-lg font-bold text-[#2B2118]">Search Stays</span>
+            <button
+              type="button"
+              onClick={() => setMobileSheetOpen(false)}
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#EADBC9]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="flex-1 space-y-5 overflow-y-auto p-4">
+            <div className="rounded-3xl border border-[#EADBC9] bg-white p-4">
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#6E5D52]">
+                Destination
+              </label>
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="Goa, Coorg, Jaipur, Manali..."
+                className="mt-2 min-h-[44px] w-full rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 text-sm font-medium"
+              />
+            </div>
+
+            <div className="rounded-3xl border border-[#EADBC9] bg-white p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#6E5D52]">
+                  {MONTH_NAMES[viewDate.month]} {viewDate.year}
+                </span>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(-1)}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#EADBC9]"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shiftMonth(1)}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#EADBC9]"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#6E5D52]">
+                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                  <span key={d}>{d}</span>
+                ))}
+              </div>
+              <div className="mt-1.5 grid grid-cols-7 gap-1 text-center text-xs">
+                {Array.from({ length: firstDayOfWeek }).map((_, idx) => (
+                  <span key={`me-${idx}`} />
+                ))}
+                {Array.from({ length: daysInMonth }).map((_, idx) => {
+                  const day = idx + 1;
+                  const iso = toIso(viewDate.year, viewDate.month, day);
+                  const disabled = iso < todayIso;
+                  const isStart = iso === checkIn;
+                  const isEnd = iso === checkOut;
+                  const inRange = checkIn && checkOut && iso > checkIn && iso < checkOut;
+                  return (
+                    <button
+                      key={iso}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => handleDayClick(iso)}
+                      className={`h-10 rounded-xl font-semibold ${
+                        disabled
+                          ? 'text-[#C8B8AC]'
+                          : isStart || isEnd
+                          ? 'bg-[#F4845F] text-white'
+                          : inRange
+                          ? 'bg-[#FFEFE6] text-[#B84E29]'
+                          : 'text-[#2B2118]'
+                      }`}
+                    >
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-[#EADBC9] bg-white p-4">
+              <span className="block text-xs font-bold uppercase tracking-wider text-[#6E5D52]">
+                Guests
+              </span>
+              {(
+                [
+                  ['Adults', adults, setAdults, 1, 16],
+                  ['Children', childrenCount, setChildrenCount, 0, 10],
+                  ['Pets', pets, setPets, 0, 5],
+                ] as const
+              ).map(([label, val, setter, min, max]) => (
+                <div key={label} className="flex items-center justify-between py-2.5">
+                  <span className="text-sm font-semibold">{label}</span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={val <= min}
+                      onClick={() => setter(Math.max(min, val - 1))}
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-[#EADBC9] disabled:opacity-40"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span className="w-5 text-center text-sm font-bold">{val}</span>
+                    <button
+                      type="button"
+                      disabled={val >= max}
+                      onClick={() => setter(Math.min(max, val + 1))}
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-[#EADBC9] disabled:opacity-40"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pb-safe border-t border-[#EADBC9] bg-white px-4 py-3">
+            <button
+              type="button"
+              onClick={(e) => {
+                setMobileSheetOpen(false);
+                onSubmit(e as unknown as React.FormEvent);
+              }}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F4845F] text-sm font-bold text-white"
+            >
+              <Search className="h-4 w-4" /> Search Stays
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Desktop Horizontal Search Bar */}
+      <form
+        ref={containerRef}
+        onSubmit={(e) => {
+          setOpenPopover(null);
+          onSubmit(e);
+        }}
+        className="relative mt-8 hidden grid-cols-12 items-center gap-2.5 rounded-3xl border border-[#EADBC9] bg-white/95 p-3 shadow-xl backdrop-blur-md md:grid"
+      >
       {/* Destination */}
       <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-[#FFF9F2] px-4 py-3 md:col-span-4">
         <MapPin className="h-4 w-4 shrink-0 text-[#F4845F]" />
@@ -304,6 +467,7 @@ export function LuxurySearchBar(props: LuxurySearchBarProps) {
           </div>
         </div>
       )}
-    </form>
+      </form>
+    </>
   );
 }

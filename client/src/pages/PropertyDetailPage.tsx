@@ -120,6 +120,8 @@ export function PropertyDetailPage() {
 
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState(0);
+  const [mobileSlide, setMobileSlide] = useState(0);
+  const [mobileReserveOpen, setMobileReserveOpen] = useState(false);
   const [amenitiesModalOpen, setAmenitiesModalOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(() => {
     const now = new Date();
@@ -323,8 +325,41 @@ export function PropertyDetailPage() {
         </div>
       </div>
 
-      {/* 5-Photo Bento Grid */}
-      <div className="relative mt-6 grid grid-cols-1 gap-3 overflow-hidden rounded-3xl md:grid-cols-4 md:grid-rows-2">
+      {/* Mobile Swipeable Touch Carousel (< 768px) */}
+      <div className="relative mt-5 overflow-hidden rounded-3xl md:hidden">
+        <div
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const idx = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+            setMobileSlide(idx);
+          }}
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
+        >
+          {galleryPhotos.map((p, idx) => (
+            <button
+              key={p.id || idx}
+              type="button"
+              onClick={() => {
+                setLightboxIdx(idx);
+                setLightboxOpen(true);
+              }}
+              className="w-full shrink-0 snap-center"
+            >
+              <img
+                src={p.url}
+                alt={`${property.title} ${idx + 1}`}
+                className="h-72 w-full object-cover"
+              />
+            </button>
+          ))}
+        </div>
+        <span className="absolute bottom-3 right-3 rounded-full bg-[#2B2118]/80 px-3 py-1 text-xs font-bold text-white backdrop-blur-xs">
+          {mobileSlide + 1} / {galleryPhotos.length}
+        </span>
+      </div>
+
+      {/* Desktop 5-Photo Bento Grid */}
+      <div className="relative mt-6 hidden grid-cols-4 grid-rows-2 gap-3 overflow-hidden rounded-3xl md:grid">
         <button
           type="button"
           onClick={() => {
@@ -543,8 +578,8 @@ export function PropertyDetailPage() {
           </div>
         </div>
 
-        {/* Right Sticky Booking Engine */}
-        <div id="booking-widget" className="lg:col-span-5">
+        {/* Right Sticky Booking Engine (Desktop) */}
+        <div id="booking-widget" className="hidden lg:col-span-5 lg:block">
           <div className="sticky top-24 rounded-3xl border border-[#EADBC9] bg-white p-6 shadow-md">
             <div className="flex items-baseline justify-between">
               <div>
@@ -798,22 +833,123 @@ export function PropertyDetailPage() {
         </div>
       )}
 
+      {/* Mobile Bottom Sheet Booking Modal */}
+      {mobileReserveOpen && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/40 backdrop-blur-xs lg:hidden">
+          <div className="flex max-h-[90vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#F2E5D7] px-5 py-4">
+              <div>
+                <span className="font-display text-lg font-bold text-[#2B2118]">
+                  {formatINR(property.basePricePaise)}
+                </span>
+                <span className="text-xs text-[#6E5D52]"> / night</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileReserveOpen(false)}
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-[#EADBC9]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2.5">
+                  <span className="block text-[10px] font-bold uppercase text-[#6E5D52]">Check-in</span>
+                  <span className="text-xs font-semibold">{checkIn || 'Select on calendar'}</span>
+                </div>
+                <div className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3 py-2.5">
+                  <span className="block text-[10px] font-bold uppercase text-[#6E5D52]">Check-out</span>
+                  <span className="text-xs font-semibold">{checkOut || 'Select on calendar'}</span>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-[#EADBC9] bg-[#FFF9F2] p-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold">Guests: {guestsCount}</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAdults(Math.max(1, adults - 1))}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-[#EADBC9] bg-white"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="w-4 text-center font-bold">{adults}</span>
+                    <button
+                      type="button"
+                      onClick={() => setAdults(Math.min(property.maxGuests, adults + 1))}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-[#EADBC9] bg-white"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+              {quoteError && (
+                <div className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                  {quoteError}
+                </div>
+              )}
+              {quoteData && (
+                <div className="space-y-1.5 border-t border-[#F2E5D7] pt-3 text-xs">
+                  <div className="flex justify-between text-[#6E5D52]">
+                    <span>
+                      {formatINR(property.basePricePaise)} × {quoteData.quote.nights} nights
+                    </span>
+                    <span>{formatINR(quoteData.quote.nightlySubtotalPaise, true)}</span>
+                  </div>
+                  <div className="flex justify-between text-[#6E5D52]">
+                    <span>Cleaning + Service + GST</span>
+                    <span>
+                      {formatINR(
+                        quoteData.quote.cleaningFeePaise +
+                          quoteData.quote.guestServiceFeePaise +
+                          quoteData.quote.accommodationGstPaise +
+                          quoteData.quote.gstOnServiceFeePaise,
+                        true
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-[#F2E5D7] pt-2 text-sm font-bold text-[#2B2118]">
+                    <span>Total Payable (INR)</span>
+                    <span>{formatINR(quoteData.quote.totalPayablePaise, true)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="pb-safe border-t border-[#F2E5D7] p-4">
+              <button
+                type="button"
+                disabled={bookingBusy || !quoteData}
+                onClick={handleBookNow}
+                className="min-h-[48px] w-full rounded-2xl bg-[#F4845F] text-sm font-bold text-white disabled:opacity-50"
+              >
+                {bookingBusy ? 'Creating Razorpay Order...' : 'Reserve with Razorpay'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Mobile sticky bottom reserve bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-[#EADBC9] bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur-md lg:hidden">
+      <div className="pb-safe fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-[#EADBC9] bg-[#FFFDF9]/95 px-4 py-3 backdrop-blur-md lg:hidden">
         <div>
           <span className="font-display text-lg font-bold text-[#2B2118]">
             {formatINR(property.basePricePaise)}
           </span>
           <span className="text-xs text-[#6E5D52]"> / night</span>
+          {checkIn && (
+            <p className="text-[11px] font-semibold text-[#8B72BE]">
+              {checkIn} {checkOut ? `→ ${checkOut}` : ''}
+            </p>
+          )}
         </div>
         <button
           type="button"
-          onClick={() =>
-            document.getElementById('booking-widget')?.scrollIntoView({ behavior: 'smooth' })
-          }
-          className="rounded-2xl bg-[#F4845F] px-5 py-2.5 text-xs font-bold text-white shadow-sm"
+          onClick={() => setMobileReserveOpen(true)}
+          className="min-h-[44px] rounded-2xl bg-[#F4845F] px-6 py-2.5 text-sm font-bold text-white shadow-sm"
         >
-          Reserve with Razorpay
+          Reserve
         </button>
       </div>
     </div>

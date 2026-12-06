@@ -62,8 +62,11 @@ export function SearchPage() {
   const [sort, setSort] = useState(searchParams.get('sort') || 'featured');
 
   const [filterModalOpen, setFilterModalOpen] = useState(false);
-  const [showMap, setShowMap] = useState(true);
+  const [showMap, setShowMap] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth >= 1024
+  );
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [mobilePreviewId, setMobilePreviewId] = useState<string | null>(null);
 
   const [properties, setProperties] = useState<PropertySummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -151,8 +154,8 @@ export function SearchPage() {
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
       {/* Category Filter Strip */}
-      <div className="flex items-center justify-between gap-4 border-b border-[#EADBC9] pb-4">
-        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1">
+      <div className="flex items-center justify-between gap-3 border-b border-[#EADBC9] pb-4">
+        <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-1">
           {EXPLORE_CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             const active = activeCategory === cat.id;
@@ -253,9 +256,9 @@ export function SearchPage() {
           )}
         </div>
 
-        {/* Interactive Map Panel */}
+        {/* Desktop Interactive Map Panel */}
         {showMap && (
-          <div className="lg:col-span-5">
+          <div className="hidden lg:col-span-5 lg:block">
             <div className="sticky top-24 overflow-hidden rounded-3xl border border-[#EADBC9] bg-gradient-to-br from-[#FDF2E4] via-[#FFF9F2] to-[#EAE4F7] p-5 shadow-sm lg:h-[calc(100vh-8rem)]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#5C4491]">
@@ -306,32 +309,103 @@ export function SearchPage() {
         )}
       </div>
 
+      {/* Full-Screen Mobile Map View */}
+      {showMap && (
+        <div className="fixed inset-0 z-40 flex flex-col bg-[#FFF9F2] lg:hidden">
+          <div className="flex items-center justify-between border-b border-[#EADBC9] bg-white px-4 py-3">
+            <span className="flex items-center gap-2 font-display text-base font-bold text-[#2B2118]">
+              <Compass className="h-4 w-4 text-[#F4845F]" /> Map ({properties.length} stays)
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowMap(false)}
+              className="flex h-11 items-center gap-1.5 rounded-full border border-[#EADBC9] px-4 text-xs font-bold"
+            >
+              <X className="h-4 w-4" /> List
+            </button>
+          </div>
+          <div className="relative flex-1 overflow-y-auto p-4">
+            <div className="flex flex-wrap gap-2.5">
+              {properties.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setMobilePreviewId(p.id)}
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold shadow-sm ${
+                    mobilePreviewId === p.id
+                      ? 'border-[#2B2118] bg-[#2B2118] text-white'
+                      : 'border-[#EADBC9] bg-white text-[#2B2118]'
+                  }`}
+                >
+                  <MapPin className="h-3.5 w-3.5 text-[#F4845F]" />
+                  {formatINR(p.basePricePaise)} · {p.city}
+                </button>
+              ))}
+            </div>
+          </div>
+          {(() => {
+            const preview = properties.find((p) => p.id === mobilePreviewId) ?? properties[0];
+            if (!preview) return null;
+            return (
+              <div className="pb-safe border-t border-[#EADBC9] bg-white p-4 shadow-2xl">
+                <div className="flex items-center justify-between gap-3">
+                  <img
+                    src={
+                      preview.photos?.[0]?.url ||
+                      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=300&q=80'
+                    }
+                    alt={preview.title}
+                    className="h-16 w-20 shrink-0 rounded-2xl object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-sm font-bold text-[#2B2118]">
+                      {preview.title}
+                    </p>
+                    <p className="text-xs text-[#6E5D52]">
+                      {preview.city} · {formatINR(preview.basePricePaise)} / night
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/stays/${preview.slug}`)}
+                    className="min-h-[44px] shrink-0 rounded-2xl bg-[#F4845F] px-4 text-xs font-bold text-white"
+                  >
+                    View
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
       {/* Mobile Floating "Show Map" Pill */}
       <button
         type="button"
         onClick={() => setShowMap((m) => !m)}
-        className="fixed bottom-5 left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#2B2118] px-5 py-3 text-xs font-bold text-white shadow-lg lg:hidden"
+        className="fixed bottom-20 left-1/2 z-30 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-2 rounded-full bg-[#2B2118] px-5 py-2.5 text-xs font-bold text-white shadow-lg lg:hidden"
       >
         <MapIcon className="h-4 w-4 text-[#FFD7C4]" />
-        {showMap ? 'Hide Map' : 'Show Map'}
+        Show Map
       </button>
 
-      {/* Advanced Filter Modal */}
+      {/* Advanced Filter Modal (Full-screen slide-up sheet on mobile) */}
       {filterModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#EADBC9] bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#F2E5D7] pb-3">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-xs sm:items-center sm:p-4">
+          <div className="flex h-full w-full flex-col bg-white sm:h-auto sm:max-h-[90vh] sm:max-w-lg sm:rounded-3xl sm:border sm:border-[#EADBC9] sm:shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#F2E5D7] px-5 py-4">
               <h2 className="font-display text-xl font-bold text-[#2B2118]">Filters</h2>
               <button
                 type="button"
                 onClick={() => setFilterModalOpen(false)}
-                className="rounded-full p-1.5 text-[#6E5D52] hover:bg-[#FFF9F2]"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-[#6E5D52] hover:bg-[#FFF9F2]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={applyFilters} className="mt-5 space-y-6">
+            <form onSubmit={applyFilters} className="flex flex-1 flex-col overflow-hidden">
+              <div className="flex-1 space-y-6 overflow-y-auto p-5">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[#6E5D52]">
                   Destination
@@ -435,7 +509,8 @@ export function SearchPage() {
                 Instant Book Only
               </label>
 
-              <div className="flex items-center justify-between border-t border-[#F2E5D7] pt-4">
+              </div>
+              <div className="pb-safe flex items-center justify-between border-t border-[#F2E5D7] bg-white px-5 py-4">
                 <button
                   type="button"
                   onClick={() => {
@@ -446,15 +521,15 @@ export function SearchPage() {
                     setSelectedAmenities([]);
                     setInstantBook(false);
                   }}
-                  className="text-xs font-semibold text-[#6E5D52] hover:text-[#2B2118]"
+                  className="min-h-[44px] px-2 text-xs font-semibold text-[#6E5D52] hover:text-[#2B2118]"
                 >
                   Clear all
                 </button>
                 <button
                   type="submit"
-                  className="rounded-full bg-[#F4845F] px-6 py-2.5 text-sm font-bold text-white"
+                  className="min-h-[44px] rounded-full bg-[#F4845F] px-6 py-2.5 text-sm font-bold text-white"
                 >
-                  Show Stays
+                  Show {properties.length} stays
                 </button>
               </div>
             </form>

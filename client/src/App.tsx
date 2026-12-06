@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { HomePage } from './pages/HomePage';
 import { SearchPage } from './pages/SearchPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
@@ -35,13 +36,15 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const isAdminRoute = location.pathname.startsWith('/parkerdays');
+  const isAdminRoute =
+    location.pathname.startsWith('/parkerdays') || location.pathname.startsWith('/admin');
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-hidden">
       {!isAdminRoute && <Navbar />}
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 pb-20 md:pb-0">{children}</main>
+      {!isAdminRoute && <MobileBottomNav />}
       {!isAdminRoute && (
-        <footer className="border-t border-[#EADBC9] bg-[#FFFDF9] py-8 text-center text-xs text-[#6E5D52]">
+        <footer className="border-t border-[#EADBC9] bg-[#FFFDF9] py-8 pb-24 text-center text-xs text-[#6E5D52] md:pb-8">
           <p className="font-display text-sm font-semibold text-[#2B2118]">JUSTBRB</p>
           <p className="mt-1">
             Warm Pastel Curated Stays Across India · All prices in INR (₹) · Secured by Razorpay

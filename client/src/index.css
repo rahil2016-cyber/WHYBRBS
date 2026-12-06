@@ -25,9 +25,23 @@ body {
   font-family: var(--font-sans);
   background-color: var(--color-cream-100);
   color: var(--color-espresso-900);
-  overflow-x: clip;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .font-display {
   font-family: var(--font-display);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
