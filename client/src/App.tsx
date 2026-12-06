@@ -102,6 +102,14 @@ export function App() {
               }
             />
             <Route
+              path="/messages/:conversationId"
+              element={
+                <RequireAuth>
+                  <MessagesPage />
+                </RequireAuth>
+              }
+            />
+            <Route
               path="/profile"
               element={
                 <RequireAuth>

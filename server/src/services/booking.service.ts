@@ -10,6 +10,7 @@ import {
   PricingQuote,
 } from '../utils/money.js';
 import { createRazorpayOrder, createRazorpayRefund } from './razorpay.service.js';
+import { onBookingConfirmed } from './notification.service.js';
 import { isRazorpayConfigured } from '../config/env.js';
 
 export class BookingError extends Error {
@@ -357,7 +358,7 @@ export async function finalizeSuccessfulPayment(params: {
   method?: string;
   rawPayload?: unknown;
 }) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({
       where: { razorpayOrderId: params.razorpayOrderId },
       include: {
@@ -428,6 +429,11 @@ export async function finalizeSuccessfulPayment(params: {
 
     return { payment: updatedPayment, booking: updatedBooking };
   });
+
+  if (result.booking.status === 'CONFIRMED') {
+    void onBookingConfirmed(result.booking.id);
+  }
+  return result;
 }
 
 export async function hostRespondToBooking(params: {
@@ -484,6 +490,7 @@ export async function hostRespondToBooking(params: {
       }
       return b;
     });
+    void onBookingConfirmed(updated.id);
     return updated;
   }
 

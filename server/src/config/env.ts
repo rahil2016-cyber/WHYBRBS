@@ -32,6 +32,14 @@ const envSchema = z.object({
   RAZORPAY_WEBHOOK_SECRET: z.string().optional().default(''),
   UPLOAD_DIR: z.preprocess(emptyToUndefined, z.string().default('uploads')),
   MAX_UPLOAD_MB: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().default(8)),
+  SMTP_HOST: z.string().optional().default(''),
+  SMTP_PORT: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().default(587)),
+  SMTP_USER: z.string().optional().default(''),
+  SMTP_PASS: z.string().optional().default(''),
+  SMTP_FROM: z.preprocess(emptyToUndefined, z.string().default('JUSTBRB <no-reply@justbrb.in>')),
+  WHATSAPP_API_URL: z.string().optional().default(''),
+  WHATSAPP_TOKEN: z.string().optional().default(''),
+  WHATSAPP_PHONE_ID: z.string().optional().default(''),
 });
 
 export const env = envSchema.parse(process.env);

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
+import { chatAttachmentUpload } from '../middleware/upload.js';
 
 const router = Router();
 
@@ -21,6 +22,9 @@ router.get('/threads', requireAuth, async (req, res) => {
           slug: true,
           city: true,
           state: true,
+          addressLine: true,
+          latitude: true,
+          longitude: true,
           checkInTime: true,
           checkOutTime: true,
           photos: { where: { isCover: true }, take: 1 },
@@ -32,17 +36,26 @@ router.get('/threads', requireAuth, async (req, res) => {
           bookingCode: true,
           checkIn: true,
           checkOut: true,
+          guestsCount: true,
           status: true,
           totalPayablePaise: true,
+          guestCheckIn: { select: { id: true, guestType: true, idType: true } },
         },
       },
-      guest: { select: { id: true, fullName: true, email: true } },
-      host: { select: { id: true, fullName: true, email: true } },
+      guest: { select: { id: true, fullName: true, email: true, phone: true } },
+      host: { select: { id: true, fullName: true, email: true, phone: true } },
       messages: { orderBy: { createdAt: 'asc' } },
     },
   });
 
-  res.json({ threads });
+  const enriched = threads.map((t) => ({
+    ...t,
+    unreadCount: t.messages.filter(
+      (m) => !m.isSystem && m.senderId !== userId && m.readAt === null
+    ).length,
+  }));
+
+  res.json({ threads: enriched });
 });
 
 // Start or fetch a conversation for a property
@@ -102,41 +115,74 @@ router.post('/threads', requireAuth, async (req, res) => {
   }
 });
 
-// Send a message in a conversation
-router.post('/threads/:id/send', requireAuth, async (req, res) => {
-  try {
-    const { body } = z.object({ body: z.string().min(1).max(2000) }).parse(req.body);
-    const thread = await prisma.conversation.findUnique({
-      where: { id: String(req.params.id) },
-    });
-    if (!thread) {
-      res.status(404).json({ error: 'Conversation not found' });
-      return;
-    }
-    if (thread.guestId !== req.user!.id && thread.hostId !== req.user!.id) {
-      res.status(403).json({ error: 'Forbidden' });
-      return;
-    }
-
-    const message = await prisma.$transaction(async (tx) => {
-      const m = await tx.message.create({
-        data: {
-          conversationId: thread.id,
-          senderId: req.user!.id,
-          body,
-        },
-      });
-      await tx.conversation.update({
-        where: { id: thread.id },
-        data: { updatedAt: new Date() },
-      });
-      return m;
-    });
-
-    res.status(201).json({ message });
-  } catch (err) {
-    res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to send message' });
+// Mark counterpart messages as read
+router.post('/threads/:id/read', requireAuth, async (req, res) => {
+  const threadId = String(req.params.id);
+  const thread = await prisma.conversation.findUnique({ where: { id: threadId } });
+  if (!thread || (thread.guestId !== req.user!.id && thread.hostId !== req.user!.id)) {
+    res.status(404).json({ error: 'Conversation not found' });
+    return;
   }
+
+  await prisma.message.updateMany({
+    where: {
+      conversationId: threadId,
+      senderId: { not: req.user!.id },
+      readAt: null,
+    },
+    data: { readAt: new Date() },
+  });
+
+  res.json({ ok: true });
 });
+
+// Send a message (with optional image/PDF attachment)
+router.post(
+  '/threads/:id/send',
+  requireAuth,
+  chatAttachmentUpload.single('attachment'),
+  async (req, res) => {
+    try {
+      const threadId = String(req.params.id);
+      const thread = await prisma.conversation.findUnique({ where: { id: threadId } });
+      if (!thread) {
+        res.status(404).json({ error: 'Conversation not found' });
+        return;
+      }
+      if (thread.guestId !== req.user!.id && thread.hostId !== req.user!.id) {
+        res.status(403).json({ error: 'Forbidden' });
+        return;
+      }
+
+      const bodyText = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
+      const attachmentUrl = req.file ? `/uploads/${req.file.filename}` : null;
+
+      if (!bodyText && !attachmentUrl) {
+        res.status(400).json({ error: 'Message text or attachment is required' });
+        return;
+      }
+
+      const message = await prisma.$transaction(async (tx) => {
+        const m = await tx.message.create({
+          data: {
+            conversationId: thread.id,
+            senderId: req.user!.id,
+            body: bodyText || 'Shared an attachment',
+            attachmentUrl,
+          },
+        });
+        await tx.conversation.update({
+          where: { id: thread.id },
+          data: { updatedAt: new Date() },
+        });
+        return m;
+      });
+
+      res.status(201).json({ message });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to send message' });
+    }
+  }
+);
 
 export default router;

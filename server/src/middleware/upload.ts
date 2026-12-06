@@ -46,4 +46,23 @@ export const propertyPhotoUpload = multer({
   },
 });
 
+const CHAT_MIME = new Set([...ALLOWED_MIME, 'application/pdf']);
+const CHAT_EXT = new Set([...ALLOWED_EXT, '.pdf']);
+
+export const chatAttachmentUpload = multer({
+  storage,
+  limits: {
+    fileSize: env.MAX_UPLOAD_MB * 1024 * 1024,
+    files: 1,
+  },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (!CHAT_MIME.has(file.mimetype) || !CHAT_EXT.has(ext)) {
+      cb(new Error('Only JPG, PNG, WebP, AVIF, or PDF files are allowed'));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
 export { uploadRoot };
