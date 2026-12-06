@@ -1,10 +1,16 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const redirectTarget =
+    searchParams.get('redirect') ||
+    (location.state as { from?: string } | null)?.from ||
+    '/';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -19,7 +25,7 @@ export function LoginPage() {
       if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
         navigate('/parkerdays');
       } else {
-        navigate('/');
+        navigate(redirectTarget);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed');
@@ -72,7 +78,14 @@ export function LoginPage() {
 
         <p className="mt-6 text-center text-sm text-[#6E5D52]">
           New to JUSTBRB?{' '}
-          <Link to="/register" className="font-semibold text-[#8B72BE] hover:underline">
+          <Link
+            to={
+              redirectTarget !== '/'
+                ? `/register?redirect=${encodeURIComponent(redirectTarget)}`
+                : '/register'
+            }
+            className="font-semibold text-[#8B72BE] hover:underline"
+          >
             Create an account
           </Link>
         </p>

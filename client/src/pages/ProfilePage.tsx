@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
@@ -60,6 +61,33 @@ export function ProfilePage() {
             Save Changes
           </button>
         </form>
+
+        <div className="mt-8 rounded-2xl border border-[#EADBC9] bg-[#FFF9F2] p-5">
+          <h2 className="font-display text-lg font-semibold text-[#2B2118]">
+            Hosting on JUSTBRB
+          </h2>
+          <p className="mt-1 text-xs text-[#6E5D52]">
+            {user.isHost || user.role === 'HOST'
+              ? 'Manage your listings, calendar, and INR payouts in Host Studio.'
+              : 'Share your home with travellers across India and earn in transparent INR.'}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              to="/become-a-host/create"
+              className="rounded-xl bg-[#F4845F] px-4 py-2 text-xs font-bold text-white hover:bg-[#E56B45]"
+            >
+              List your property
+            </Link>
+            {(user.isHost || user.role === 'HOST') && (
+              <Link
+                to="/host/dashboard"
+                className="rounded-xl bg-[#EAE4F7] px-4 py-2 text-xs font-bold text-[#5C4491]"
+              >
+                Open Host Studio
+              </Link>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

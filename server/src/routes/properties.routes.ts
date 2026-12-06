@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
-import { optionalAuth, requireAuth, requireRole } from '../middleware/auth.js';
+import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { propertyPhotoUpload } from '../middleware/upload.js';
 import { enumerateNights } from '../utils/dates.js';
 import { logAudit } from '../services/audit.service.js';
@@ -201,11 +201,16 @@ const propertyBodySchema = z.object({
   city: z.string().min(2).max(80),
   state: z.string().min(2).max(80),
   addressLine: z.string().min(5).max(240),
+  landmark: z.string().max(160).optional(),
+  locality: z.string().max(120).optional(),
   pincode: z.string().max(12).optional(),
+  latitude: z.coerce.number().min(-90).max(90).nullable().optional(),
+  longitude: z.coerce.number().min(-180).max(180).nullable().optional(),
   maxGuests: z.coerce.number().int().min(1).max(30),
   bedrooms: z.coerce.number().int().min(0).max(20),
   beds: z.coerce.number().int().min(1).max(30),
   bathrooms: z.coerce.number().int().min(1).max(20),
+  bathroomType: z.enum(['Private', 'Shared']).default('Private'),
   basePricePaise: z.coerce.number().int().min(50_000), // min ₹500
   weekendPricePaise: z.coerce.number().int().min(50_000).nullable().optional(),
   cleaningFeePaise: z.coerce.number().int().min(0).default(0),
@@ -213,7 +218,23 @@ const propertyBodySchema = z.object({
   securityDepositPaise: z.coerce.number().int().min(0).default(0),
   instantBook: z.boolean().default(true),
   amenities: z.array(z.string()).default([]),
+  safetyItems: z.array(z.string()).optional().default([]),
+  highlightTags: z.array(z.string()).max(3).optional().default([]),
+  guestAccess: z.string().max(2000).optional(),
   houseRules: z.string().max(2000).optional(),
+  smokingAllowed: z.boolean().default(false),
+  petsAllowed: z.boolean().default(false),
+  partiesAllowed: z.boolean().default(false),
+  newListingPromo: z.boolean().default(false),
+  weeklyDiscountPct: z.coerce.number().int().min(0).max(70).default(0),
+  monthlyDiscountPct: z.coerce.number().int().min(0).max(80).default(0),
+  safetyDisclosures: z
+    .object({
+      exteriorCameras: z.boolean(),
+      noiseMonitors: z.boolean(),
+      weaponsOnProperty: z.boolean(),
+    })
+    .optional(),
   checkInTime: z.string().default('14:00'),
   checkOutTime: z.string().default('11:00'),
   minNights: z.coerce.number().int().min(1).max(30).default(1),
@@ -221,8 +242,8 @@ const propertyBodySchema = z.object({
   cancellationPolicy: z.enum(['FLEXIBLE', 'MODERATE', 'STRICT']).default('MODERATE'),
 });
 
-// Host creates a property listing
-router.post('/', requireAuth, requireRole('HOST', 'ADMIN', 'SUPER_ADMIN'), async (req, res) => {
+// Authenticated user creates a draft property listing
+router.post('/', requireAuth, async (req, res) => {
   try {
     const data = propertyBodySchema.parse(req.body);
     const property = await prisma.property.create({
@@ -288,7 +309,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
   }
 });
 
-// Host submits property for admin approval
+// Host submits/publishes property for admin approval (marks user as host)
 router.post('/:id/submit', requireAuth, async (req, res) => {
   const existing = await prisma.property.findUnique({
     where: { id: String(req.params.id) },
@@ -298,14 +319,27 @@ router.post('/:id/submit', requireAuth, async (req, res) => {
     res.status(404).json({ error: 'Property not found' });
     return;
   }
-  if (existing.photos.length === 0) {
-    res.status(400).json({ error: 'Please upload at least one photo before submitting for approval' });
+  const minPhotos = req.body?.requireFivePhotos ? 5 : 1;
+  if (existing.photos.length < minPhotos) {
+    res.status(400).json({
+      error: `Please upload at least ${minPhotos} photo${minPhotos > 1 ? 's' : ''} before publishing`,
+    });
     return;
   }
 
-  const updated = await prisma.property.update({
-    where: { id: existing.id },
-    data: { status: 'PENDING_APPROVAL', rejectionReason: null },
+  const updated = await prisma.$transaction(async (tx) => {
+    const prop = await tx.property.update({
+      where: { id: existing.id },
+      data: { status: 'PENDING_APPROVAL', rejectionReason: null },
+    });
+    await tx.user.update({
+      where: { id: req.user!.id },
+      data: {
+        isHost: true,
+        ...(req.user!.role === 'GUEST' ? { role: 'HOST' } : {}),
+      },
+    });
+    return prop;
   });
 
   await logAudit({
@@ -318,6 +352,51 @@ router.post('/:id/submit', requireAuth, async (req, res) => {
   });
 
   res.json({ property: updated });
+});
+
+// Reorder photos & select cover photo
+router.patch('/:id/photos/reorder', requireAuth, async (req, res) => {
+  const existing = await prisma.property.findUnique({ where: { id: String(req.params.id) } });
+  if (!existing || existing.hostId !== req.user!.id) {
+    res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+  const { photoIds, coverPhotoId } = z
+    .object({
+      photoIds: z.array(z.string().min(1)).min(1),
+      coverPhotoId: z.string().optional(),
+    })
+    .parse(req.body);
+
+  await prisma.$transaction(
+    photoIds.map((pid, idx) =>
+      prisma.propertyPhoto.updateMany({
+        where: { id: pid, propertyId: existing.id },
+        data: {
+          sortOrder: idx,
+          isCover: coverPhotoId ? pid === coverPhotoId : idx === 0,
+        },
+      })
+    )
+  );
+  const photos = await prisma.propertyPhoto.findMany({
+    where: { propertyId: existing.id },
+    orderBy: { sortOrder: 'asc' },
+  });
+  res.json({ photos });
+});
+
+// Delete a property photo
+router.delete('/:id/photos/:photoId', requireAuth, async (req, res) => {
+  const existing = await prisma.property.findUnique({ where: { id: String(req.params.id) } });
+  if (!existing || existing.hostId !== req.user!.id) {
+    res.status(404).json({ error: 'Property not found' });
+    return;
+  }
+  await prisma.propertyPhoto.deleteMany({
+    where: { id: String(req.params.photoId), propertyId: existing.id },
+  });
+  res.json({ ok: true });
 });
 
 // Protected photo upload for property

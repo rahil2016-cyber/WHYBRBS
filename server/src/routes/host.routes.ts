@@ -1,25 +1,48 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { requireAuth } from '../middleware/auth.js';
+import { propertyPhotoUpload } from '../middleware/upload.js';
 import { isValidIsoDate } from '../utils/dates.js';
 import { logAudit } from '../services/audit.service.js';
 
 const router = Router();
+
+// Protected Government ID upload for Host KYC
+router.post(
+  '/gov-id',
+  requireAuth,
+  propertyPhotoUpload.single('govId'),
+  async (req, res) => {
+    const file = req.file;
+    if (!file) {
+      res.status(400).json({ error: 'Please upload a valid Government ID image (JPG/PNG/WebP)' });
+      return;
+    }
+    res.status(201).json({ url: `/uploads/${file.filename}` });
+  }
+);
 
 // Guest submits host onboarding & KYC
 router.post('/onboarding', requireAuth, async (req, res) => {
   try {
     const schema = z.object({
       displayName: z.string().min(2).max(100),
+      legalName: z.string().min(2).max(120).optional(),
+      govIdUrl: z.string().max(500).optional(),
       bio: z.string().max(1500).optional(),
       city: z.string().min(2).max(80),
       state: z.string().min(2).max(80),
-      panNumber: z.string().min(10).max(10).optional(),
+      panNumber: z
+        .string()
+        .regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/, 'PAN must be 10 characters (e.g. ABCDE1234F)')
+        .optional(),
       gstNumber: z.string().max(15).optional(),
       bankAccountName: z.string().min(2).max(120),
       bankAccountNumber: z.string().min(6).max(24),
-      bankIfsc: z.string().min(11).max(11),
+      bankIfsc: z
+        .string()
+        .regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'IFSC must be 11 characters (e.g. HDFC0001234)'),
       upiId: z.string().max(100).optional(),
     });
     const data = schema.parse(req.body);
@@ -31,6 +54,8 @@ router.post('/onboarding', requireAuth, async (req, res) => {
         create: {
           userId: req.user!.id,
           displayName: data.displayName,
+          legalName: data.legalName ?? data.displayName,
+          govIdUrl: data.govIdUrl ?? null,
           bio: data.bio ?? null,
           city: data.city,
           state: data.state,
@@ -44,6 +69,8 @@ router.post('/onboarding', requireAuth, async (req, res) => {
         },
         update: {
           displayName: data.displayName,
+          legalName: data.legalName ?? data.displayName,
+          ...(data.govIdUrl ? { govIdUrl: data.govIdUrl } : {}),
           bio: data.bio ?? null,
           city: data.city,
           state: data.state,
@@ -57,12 +84,13 @@ router.post('/onboarding', requireAuth, async (req, res) => {
         },
       });
 
-      if (req.user!.role === 'GUEST') {
-        await tx.user.update({
-          where: { id: req.user!.id },
-          data: { role: 'HOST' },
-        });
-      }
+      await tx.user.update({
+        where: { id: req.user!.id },
+        data: {
+          isHost: true,
+          ...(req.user!.role === 'GUEST' ? { role: 'HOST' } : {}),
+        },
+      });
       return upserted;
     });
 
@@ -85,7 +113,7 @@ router.post('/onboarding', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/dashboard', requireAuth, requireRole('HOST', 'ADMIN', 'SUPER_ADMIN'), async (req, res) => {
+router.get('/dashboard', requireAuth, async (req, res) => {
   const hostId = req.user!.id;
 
   const [properties, bookings, hostProfile] = await Promise.all([

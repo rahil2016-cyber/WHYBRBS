@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = searchParams.get('redirect') || '/';
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -18,7 +20,7 @@ export function RegisterPage() {
     setBusy(true);
     try {
       await register({ fullName, email, phone: phone || undefined, password });
-      navigate('/');
+      navigate(redirectTarget);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
     } finally {
@@ -95,7 +97,14 @@ export function RegisterPage() {
 
         <p className="mt-6 text-center text-sm text-[#6E5D52]">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-[#8B72BE] hover:underline">
+          <Link
+            to={
+              redirectTarget !== '/'
+                ? `/login?redirect=${encodeURIComponent(redirectTarget)}`
+                : '/login'
+            }
+            className="font-semibold text-[#8B72BE] hover:underline"
+          >
             Sign in
           </Link>
         </p>

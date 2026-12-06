@@ -108,6 +108,7 @@ model User {
   phone        String?
   avatarUrl    String?
   role         UserRole  @default(GUEST)
+  isHost       Boolean   @default(false)
   isActive     Boolean   @default(true)
   isVerified   Boolean   @default(false)
   lastLoginAt  DateTime?
@@ -133,6 +134,8 @@ model HostProfile {
   id               String        @id @default(cuid())
   userId           String        @unique
   displayName      String
+  legalName        String?
+  govIdUrl         String?
   bio              String?       @db.Text
   city             String
   state            String
@@ -167,6 +170,8 @@ model Property {
   state                String
   country              String         @default("India")
   addressLine          String
+  landmark             String?
+  locality             String?
   pincode              String?
   latitude             Float?
   longitude            Float?
@@ -174,6 +179,7 @@ model Property {
   bedrooms             Int            @default(1)
   beds                 Int            @default(1)
   bathrooms            Int            @default(1)
+  bathroomType         String         @default("Private")
   basePricePaise       Int            // Exact integer paise per night (INR)
   weekendPricePaise    Int?           // Optional Fri/Sat price in paise
   cleaningFeePaise     Int            @default(0)
@@ -184,7 +190,17 @@ model Property {
   rejectionReason      String?        @db.Text
   isFeatured           Boolean        @default(false)
   amenities            Json           // String[]
+  safetyItems          Json?          // String[]
+  highlightTags        Json?          // String[]
+  guestAccess          String?        @db.Text
   houseRules           String?        @db.Text
+  smokingAllowed       Boolean        @default(false)
+  petsAllowed          Boolean        @default(false)
+  partiesAllowed       Boolean        @default(false)
+  newListingPromo      Boolean        @default(false)
+  weeklyDiscountPct    Int            @default(0)
+  monthlyDiscountPct   Int            @default(0)
+  safetyDisclosures    Json?          // { exteriorCameras, noiseMonitors, weaponsOnProperty }
   checkInTime          String         @default("14:00")
   checkOutTime         String         @default("11:00")
   minNights            Int            @default(1)

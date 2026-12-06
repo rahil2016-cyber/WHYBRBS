@@ -12,13 +12,23 @@ import { ProfilePage } from './pages/ProfilePage';
 import { SupportPage } from './pages/SupportPage';
 import { HostOnboardingPage } from './pages/HostOnboardingPage';
 import { HostDashboardPage } from './pages/HostDashboardPage';
+import { BecomeAHostPage } from './pages/BecomeAHostPage';
+import { BecomeAHostWizardPage } from './pages/BecomeAHostWizardPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <div className="p-10 text-center text-sm">Loading...</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) {
+    return (
+      <Navigate
+        to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`}
+        replace
+      />
+    );
+  }
   return <>{children}</>;
 }
 
@@ -86,6 +96,15 @@ export function App() {
               }
             />
 
+            <Route path="/become-a-host" element={<BecomeAHostPage />} />
+            <Route
+              path="/become-a-host/create"
+              element={
+                <RequireAuth>
+                  <BecomeAHostWizardPage />
+                </RequireAuth>
+              }
+            />
             <Route path="/host/onboarding" element={<HostOnboardingPage />} />
             <Route
               path="/host/dashboard"

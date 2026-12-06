@@ -48,16 +48,24 @@ export function Navbar() {
               </Link>
             </>
           )}
-          {user?.role === 'HOST' || user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' ? (
-            <Link
-              to="/host/dashboard"
-              className="rounded-full bg-[#EAE4F7] px-3.5 py-1.5 font-semibold text-[#5C4491] transition hover:bg-[#D5C8F2]"
-            >
-              Host Studio
-            </Link>
+          {user?.isHost || user?.role === 'HOST' || user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' ? (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/become-a-host/create"
+                className="rounded-full bg-[#FFEFE6] px-3.5 py-1.5 font-semibold text-[#B84E29] transition hover:bg-[#FFD7C4]"
+              >
+                + List Property
+              </Link>
+              <Link
+                to="/host/dashboard"
+                className="rounded-full bg-[#EAE4F7] px-3.5 py-1.5 font-semibold text-[#5C4491] transition hover:bg-[#D5C8F2]"
+              >
+                Host Studio
+              </Link>
+            </div>
           ) : (
             <Link
-              to="/host/onboarding"
+              to="/become-a-host"
               className="rounded-full bg-[#FFEFE6] px-3.5 py-1.5 font-semibold text-[#B84E29] transition hover:bg-[#FFD7C4]"
             >
               Become a Host
@@ -159,16 +167,23 @@ export function Navbar() {
             )}
             <Link
               to={
-                user?.role === 'HOST' || user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
+                user?.isHost || user?.role === 'HOST' || user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
                   ? '/host/dashboard'
-                  : '/host/onboarding'
+                  : '/become-a-host'
               }
               onClick={() => setMobileOpen(false)}
               className="rounded-xl bg-[#EAE4F7]/70 px-3 py-2.5 font-semibold text-[#5C4491]"
             >
-              {user?.role === 'HOST' || user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
+              {user?.isHost || user?.role === 'HOST' || user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
                 ? 'Host Studio'
                 : 'Become a Host'}
+            </Link>
+            <Link
+              to="/become-a-host/create"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-xl bg-[#FFEFE6]/70 px-3 py-2.5 font-semibold text-[#B84E29]"
+            >
+              List your property
             </Link>
             {(user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && (
               <Link

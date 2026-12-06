@@ -7,6 +7,7 @@ export interface User {
   fullName: string;
   phone?: string | null;
   role: 'GUEST' | 'HOST' | 'ADMIN' | 'SUPER_ADMIN';
+  isHost?: boolean;
   avatarUrl?: string | null;
   isVerified?: boolean;
   hostProfile?: {
