@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 
 const CATEGORIES = [
   { label: 'All', icon: Sparkles, query: {} },
+  { label: 'Hotels', icon: Building2, query: { propertyType: 'Hotel' } },
   { label: 'Villas', icon: Building2, query: { propertyType: 'Villa' } },
   { label: 'Hillside Cottages', icon: Mountain, query: { propertyType: 'Cabin' } },
   { label: 'Heritage Havelis', icon: Castle, query: { propertyType: 'Heritage Home' } },
