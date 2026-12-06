@@ -13,6 +13,8 @@ interface HostDashboardData {
       netPayoutPaise: number;
       commissionPaise: number;
       tdsPaise: number;
+      tcsPaise?: number;
+      releaseAt?: string | null;
       status: string;
       referenceNumber?: string | null;
       createdAt: string;
@@ -55,12 +57,17 @@ interface HostDashboardData {
     hostPayoutPaise: number;
     property: { title: string };
     guest: { fullName: string; email: string };
+    guestCheckIn?: { id: string; guestType: string; indiaArrivalDate?: string | null } | null;
   }>;
 }
 
-export function HostDashboardPage() {
+export function HostDashboardPage({
+  initialTab = 'listings',
+}: {
+  initialTab?: 'listings' | 'reservations' | 'calendar' | 'payouts';
+}) {
   const [data, setData] = useState<HostDashboardData | null>(null);
-  const [tab, setTab] = useState<'listings' | 'reservations' | 'calendar' | 'payouts'>('listings');
+  const [tab, setTab] = useState<'listings' | 'reservations' | 'calendar' | 'payouts'>(initialTab);
   const [msg, setMsg] = useState('');
 
   // Create listing form
@@ -407,9 +414,16 @@ export function HostDashboardPage() {
               className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#EADBC9] bg-white p-5"
             >
               <div>
-                <span className="rounded-full bg-[#FFEFE6] px-2.5 py-0.5 text-xs font-semibold text-[#B84E29]">
-                  {b.status}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#FFEFE6] px-2.5 py-0.5 text-xs font-semibold text-[#B84E29]">
+                    {b.status}
+                  </span>
+                  {b.guestCheckIn?.guestType === 'FOREIGN_OCI' && (
+                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                      Form C Mandatory (Submit within 24h)
+                    </span>
+                  )}
+                </div>
                 <h3 className="mt-1 font-semibold">{b.property.title}</h3>
                 <p className="text-xs text-[#6E5D52]">
                   Guest: {b.guest.fullName} · {formatDateRange(b.checkIn, b.checkOut)} ·{' '}
@@ -594,7 +608,10 @@ export function HostDashboardPage() {
                   </span>
                 </div>
                 <p className="mt-2 text-[#6E5D52]">
-                  Gross: {formatINR(p.grossAmountPaise ?? p.netPayoutPaise + p.commissionPaise + p.tdsPaise, true)} · Fee: -{formatINR(p.commissionPaise, true)} · TDS: -{formatINR(p.tdsPaise, true)}
+                  Gross: {formatINR(p.grossAmountPaise ?? p.netPayoutPaise + p.commissionPaise + p.tdsPaise, true)} · Fee: -{formatINR(p.commissionPaise, true)} · TDS: -{formatINR(p.tdsPaise, true)} · TCS: -{formatINR(p.tcsPaise ?? 0, true)}
+                </p>
+                <p className="mt-1 text-[#6E5D52]">
+                  Escrow Release: {p.releaseAt ? new Date(p.releaseAt).toLocaleDateString('en-IN') : '24h post check-in'}
                 </p>
                 {p.referenceNumber && (
                   <p className="mt-1 font-mono text-[#6E5D52]">Ref: {p.referenceNumber}</p>
@@ -606,17 +623,18 @@ export function HostDashboardPage() {
           {/* Desktop Table View */}
           <div className="hidden overflow-x-auto rounded-3xl border border-[#EADBC9] bg-white p-4 md:block">
             <h3 className="mb-3 font-display text-lg font-semibold text-[#2B2118]">
-              Payout & Tax Ledger (INR)
+              Escrow &amp; Tax Ledger (INR · Held until 24h post check-in)
             </h3>
-            <table className="w-full min-w-[600px] text-left text-xs">
+            <table className="w-full min-w-[680px] text-left text-xs">
               <thead>
                 <tr className="border-b border-[#F2E5D7] text-[#6E5D52]">
                   <th className="py-2.5">Gross Payout</th>
                   <th className="py-2.5">Platform Fee</th>
-                  <th className="py-2.5">TDS Deducted</th>
+                  <th className="py-2.5">TDS (0.1%/5%)</th>
+                  <th className="py-2.5">TCS (0.5%)</th>
                   <th className="py-2.5">Net Settled (₹)</th>
+                  <th className="py-2.5">Escrow Release</th>
                   <th className="py-2.5">Status</th>
-                  <th className="py-2.5">Reference</th>
                 </tr>
               </thead>
               <tbody>
@@ -627,13 +645,16 @@ export function HostDashboardPage() {
                     </td>
                     <td className="py-3 text-[#6E5D52]">-{formatINR(p.commissionPaise, true)}</td>
                     <td className="py-3 text-[#6E5D52]">-{formatINR(p.tdsPaise, true)}</td>
+                    <td className="py-3 text-[#6E5D52]">-{formatINR(p.tcsPaise ?? 0, true)}</td>
                     <td className="py-3 font-bold text-[#2B2118]">{formatINR(p.netPayoutPaise, true)}</td>
+                    <td className="py-3 text-[#6E5D52]">
+                      {p.releaseAt ? new Date(p.releaseAt).toLocaleDateString('en-IN') : '24h post check-in'}
+                    </td>
                     <td className="py-3">
                       <span className="rounded-full bg-[#EAE4F7] px-2.5 py-0.5 font-semibold text-[#5C4491]">
                         {p.status}
                       </span>
                     </td>
-                    <td className="py-3 font-mono text-[#6E5D52]">{p.referenceNumber || '-'}</td>
                   </tr>
                 ))}
               </tbody>

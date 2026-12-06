@@ -136,9 +136,15 @@ router.post(
         nationality: z.string().min(2).max(80).default('India'),
         passportNumber: z.string().max(40).optional(),
         visaNumber: z.string().max(40).optional(),
+        indiaArrivalDate: z.string().max(20).optional(),
       });
       const data = schema.parse(req.body);
       const idDocumentUrl = req.file ? `/uploads/${req.file.filename}` : undefined;
+      // Mask Indian Aadhaar numbers except last 4 digits
+      const maskedIdNumber =
+        data.guestType === 'INDIAN' && data.idType === 'AADHAAR' && data.idNumber.length >= 4
+          ? `XXXX-XXXX-${data.idNumber.replace(/\D/g, '').slice(-4)}`
+          : data.idNumber;
 
       const checkInRecord = await prisma.guestCheckIn.upsert({
         where: { bookingId },
@@ -146,20 +152,22 @@ router.post(
           bookingId,
           guestType: data.guestType,
           idType: data.idType,
-          idNumber: data.idNumber,
+          idNumber: maskedIdNumber,
           idDocumentUrl: idDocumentUrl ?? null,
           nationality: data.nationality,
           passportNumber: data.passportNumber ?? null,
           visaNumber: data.visaNumber ?? null,
+          indiaArrivalDate: data.indiaArrivalDate ?? null,
         },
         update: {
           guestType: data.guestType,
           idType: data.idType,
-          idNumber: data.idNumber,
+          idNumber: maskedIdNumber,
           ...(idDocumentUrl ? { idDocumentUrl } : {}),
           nationality: data.nationality,
           passportNumber: data.passportNumber ?? null,
           visaNumber: data.visaNumber ?? null,
+          indiaArrivalDate: data.indiaArrivalDate ?? null,
         },
       });
 

@@ -243,6 +243,7 @@ export function AdminDashboardPage() {
                     state: string;
                     kycStatus: string;
                     panNumber?: string;
+                    govIdUrl?: string | null;
                     user: { email: string; fullName: string };
                   }>) ?? []).map((h) => (
                     <div
@@ -254,6 +255,20 @@ export function AdminDashboardPage() {
                         <p className="text-xs text-[#6E5D52]">
                           {h.user.fullName} ({h.user.email}) · {h.city}, {h.state} · PAN:{' '}
                           {h.panNumber || 'N/A'}
+                          {h.govIdUrl && (
+                            <>
+                              {' '}
+                              ·{' '}
+                              <a
+                                href={h.govIdUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="font-semibold text-[#C97353] underline"
+                              >
+                                View Gov ID
+                              </a>
+                            </>
+                          )}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">

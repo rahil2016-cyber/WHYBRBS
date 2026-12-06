@@ -16,6 +16,8 @@ import { HostDashboardPage } from './pages/HostDashboardPage';
 import { BecomeAHostPage } from './pages/BecomeAHostPage';
 import { BecomeAHostWizardPage } from './pages/BecomeAHostWizardPage';
 import { MessagesPage } from './pages/MessagesPage';
+import { GuestCheckInPage } from './pages/GuestCheckInPage';
+import { LegalPage } from './pages/LegalPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
@@ -49,6 +51,12 @@ function Layout({ children }: { children: React.ReactNode }) {
           <p className="mt-1">
             Warm Pastel Curated Stays Across India · All prices in INR (₹) · 256-bit Encrypted Checkout
           </p>
+          <div className="mt-3 flex flex-wrap justify-center gap-4 font-semibold text-[#1F1916]">
+            <a href="/terms" className="hover:underline">Terms</a>
+            <a href="/privacy" className="hover:underline">Privacy (DPDP)</a>
+            <a href="/payments-terms" className="hover:underline">Payments &amp; Escrow</a>
+            <a href="/cancellation-policy" className="hover:underline">Cancellation Policy</a>
+          </div>
         </footer>
       )}
     </div>
@@ -74,6 +82,14 @@ export function App() {
               element={
                 <RequireAuth>
                   <TripsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/trips/:id/checkin"
+              element={
+                <RequireAuth>
+                  <GuestCheckInPage />
                 </RequireAuth>
               }
             />
@@ -144,6 +160,19 @@ export function App() {
                 </RequireAuth>
               }
             />
+            <Route
+              path="/host/earnings"
+              element={
+                <RequireAuth>
+                  <HostDashboardPage initialTab="payouts" />
+                </RequireAuth>
+              }
+            />
+
+            <Route path="/terms" element={<LegalPage type="terms" />} />
+            <Route path="/privacy" element={<LegalPage type="privacy" />} />
+            <Route path="/payments-terms" element={<LegalPage type="payments" />} />
+            <Route path="/cancellation-policy" element={<LegalPage type="cancellation" />} />
 
             <Route path="/parkerdays/login" element={<AdminLoginPage />} />
             <Route path="/parkerdays" element={<AdminDashboardPage />} />

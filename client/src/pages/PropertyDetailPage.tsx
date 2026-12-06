@@ -113,6 +113,7 @@ export function PropertyDetailPage() {
 
   const [couponCode, setCouponCode] = useState('');
   const [guestNotes, setGuestNotes] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [quoteData, setQuoteData] = useState<QuoteData | null>(null);
   const [quoteError, setQuoteError] = useState('');
   const [bookingBusy, setBookingBusy] = useState(false);
@@ -746,11 +747,39 @@ export function PropertyDetailPage() {
               </div>
             )}
 
+            <label className="mt-4 flex items-start gap-2 text-xs text-[#6E5D52]">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-0.5 accent-[#C97353]"
+              />
+              <span>
+                I agree to the{' '}
+                <a href="/terms" target="_blank" className="font-semibold text-[#1F1916] underline">
+                  Terms of Service
+                </a>
+                ,{' '}
+                <a href="/privacy" target="_blank" className="font-semibold text-[#1F1916] underline">
+                  Privacy Policy
+                </a>
+                , and{' '}
+                <a
+                  href="/cancellation-policy"
+                  target="_blank"
+                  className="font-semibold text-[#1F1916] underline"
+                >
+                  Cancellation Policy
+                </a>
+                .
+              </span>
+            </label>
+
             <button
               type="button"
-              disabled={bookingBusy || !quoteData}
+              disabled={bookingBusy || !quoteData || !termsAccepted}
               onClick={handleBookNow}
-              className="mt-5 w-full rounded-2xl bg-[#F4845F] py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#E56B45] disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-4 w-full rounded-2xl bg-[#F4845F] py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#E56B45] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {bookingBusy
                 ? 'Preparing Secure Checkout...'
@@ -917,10 +946,19 @@ export function PropertyDetailPage() {
                 </div>
               )}
             </div>
-            <div className="pb-safe border-t border-[#F2E5D7] p-4">
+            <div className="pb-safe space-y-3 border-t border-[#F2E5D7] p-4">
+              <label className="flex items-start gap-2 text-xs text-[#6E5D52]">
+                <input
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(e) => setTermsAccepted(e.target.checked)}
+                  className="mt-0.5 accent-[#C97353]"
+                />
+                <span>I agree to JUSTBRB Terms, Privacy &amp; Cancellation Policy.</span>
+              </label>
               <button
                 type="button"
-                disabled={bookingBusy || !quoteData}
+                disabled={bookingBusy || !quoteData || !termsAccepted}
                 onClick={handleBookNow}
                 className="min-h-[48px] w-full rounded-2xl bg-[#F4845F] text-sm font-bold text-white disabled:opacity-50"
               >

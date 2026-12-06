@@ -133,6 +133,7 @@ router.get('/dashboard', requireAuth, async (req, res) => {
       include: {
         property: { select: { id: true, title: true, slug: true } },
         guest: { select: { id: true, fullName: true, email: true, phone: true } },
+        guestCheckIn: { select: { id: true, guestType: true, idType: true, indiaArrivalDate: true } },
         payout: true,
       },
     }),

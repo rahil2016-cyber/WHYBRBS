@@ -6,6 +6,8 @@
 export const CURRENCY = 'INR' as const;
 export const CURRENCY_SYMBOL = '₹' as const;
 
+/** Threshold for 0% Indian accommodation GST: <= ₹1,000/night = 100,000 paise */
+export const GST_ZERO_TARIFF_THRESHOLD_PAISE = 100_000;
 /** Threshold for 12% vs 18% Indian accommodation GST: ₹7,500/night = 750,000 paise */
 export const GST_HIGH_TARIFF_THRESHOLD_PAISE = 750_000;
 
@@ -127,7 +129,9 @@ export function calculateBookingQuote(input: PricingQuoteInput): PricingQuote {
 
   const avgNightlyPaise = Math.round(nightlySubtotalPaise / nights);
   const accommodationGstBps =
-    avgNightlyPaise > GST_HIGH_TARIFF_THRESHOLD_PAISE
+    avgNightlyPaise <= GST_ZERO_TARIFF_THRESHOLD_PAISE
+      ? 0
+      : avgNightlyPaise > GST_HIGH_TARIFF_THRESHOLD_PAISE
       ? rates.accommodationGstHighBps
       : rates.accommodationGstLowBps;
 

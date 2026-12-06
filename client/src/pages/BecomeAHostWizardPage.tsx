@@ -21,9 +21,10 @@ import { formatINR } from '../utils/format';
 import { PropertyCard } from '../components/PropertyCard';
 
 const PROPERTY_TYPES = [
+  'Hotel',
+  'Villa',
   'Apartment',
   'House',
-  'Villa',
   'Guesthouse',
   'Farm Stay',
   'Boutique Stay',
@@ -115,6 +116,7 @@ interface WizardState {
   bankAccountNumber: string;
   bankIfsc: string;
   gstNumber: string;
+  complianceAccepted: boolean;
 }
 
 const INITIAL_STATE: WizardState = {
@@ -161,6 +163,7 @@ const INITIAL_STATE: WizardState = {
   bankAccountNumber: '',
   bankIfsc: '',
   gstNumber: '',
+  complianceAccepted: false,
 };
 
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
@@ -385,6 +388,9 @@ export function BecomeAHostWizardPage() {
       }
       if (!IFSC_REGEX.test(form.bankIfsc.trim().toUpperCase())) {
         return 'IFSC Code must match 11-character format (e.g. HDFC0001234).';
+      }
+      if (!form.complianceAccepted) {
+        return 'Please confirm RWA / State Tourism compliance before continuing.';
       }
     }
     return null;
@@ -1169,6 +1175,17 @@ export function BecomeAHostWizardPage() {
                 onChange={(e) => setForm({ ...form, bankIfsc: e.target.value.toUpperCase() })}
                 className="rounded-xl border border-[#EADBC9] bg-[#FFF9F2] px-3.5 py-2.5 text-sm"
               />
+              <label className="flex items-start gap-2.5 rounded-2xl border border-[#EADBC9] bg-[#FFF9F2] p-3.5 text-xs text-[#6E5D52] sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={form.complianceAccepted}
+                  onChange={(e) => setForm({ ...form, complianceAccepted: e.target.checked })}
+                  className="mt-0.5 accent-[#C97353]"
+                />
+                <span>
+                  I confirm this property complies with local RWA / housing society bye-laws, State Tourism registration rules, and FRRO Form C reporting requirements for foreign guests.
+                </span>
+              </label>
             </div>
           </div>
         )}

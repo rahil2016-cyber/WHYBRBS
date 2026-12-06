@@ -401,25 +401,37 @@ export async function finalizeSuccessfulPayment(params: {
       },
     });
 
-    // If instant confirmed, create pending Payout record for host
+    // If instant confirmed, create pending Escrow Payout record for host (released 24h post check-in)
     if (nextBookingStatus === 'CONFIRMED' && payment.booking.host.hostProfile) {
-      const rates = await getActiveCommissionRates();
+      const hp = payment.booking.host.hostProfile;
       const taxable =
         payment.booking.nightlySubtotalPaise +
         payment.booking.cleaningFeePaise +
         payment.booking.extraGuestFeePaise -
         payment.booking.discountPaise;
-      const tdsPaise = applyBps(taxable, rates.tdsRateBps);
+      const tdsBps = hp.panNumber ? 10 : 500; // 0.1% with PAN, 5% without PAN
+      const tcsBps = hp.gstNumber ? 50 : 0;   // 0.5% TCS if GSTIN registered
+      const tdsPaise = applyBps(taxable, tdsBps);
+      const tcsPaise = applyBps(taxable, tcsBps);
+      const netPayoutPaise = Math.max(
+        0,
+        taxable - payment.booking.hostCommissionPaise - tdsPaise - tcsPaise
+      );
+      const releaseAt = new Date(
+        new Date(`${payment.booking.checkIn}T14:00:00.000Z`).getTime() + 24 * 60 * 60 * 1000
+      );
 
       await tx.payout.upsert({
         where: { bookingId: payment.bookingId },
         create: {
-          hostProfileId: payment.booking.host.hostProfile.id,
+          hostProfileId: hp.id,
           bookingId: payment.bookingId,
           grossAmountPaise: taxable,
           commissionPaise: payment.booking.hostCommissionPaise,
           tdsPaise,
-          netPayoutPaise: payment.booking.hostPayoutPaise,
+          tcsPaise,
+          netPayoutPaise,
+          releaseAt,
           currency: 'INR',
           status: 'PENDING',
         },
@@ -465,23 +477,35 @@ export async function hostRespondToBooking(params: {
       });
 
       if (booking.host.hostProfile) {
-        const rates = await getActiveCommissionRates();
+        const hp = booking.host.hostProfile;
         const taxable =
           booking.nightlySubtotalPaise +
           booking.cleaningFeePaise +
           booking.extraGuestFeePaise -
           booking.discountPaise;
-        const tdsPaise = applyBps(taxable, rates.tdsRateBps);
+        const tdsBps = hp.panNumber ? 10 : 500;
+        const tcsBps = hp.gstNumber ? 50 : 0;
+        const tdsPaise = applyBps(taxable, tdsBps);
+        const tcsPaise = applyBps(taxable, tcsBps);
+        const netPayoutPaise = Math.max(
+          0,
+          taxable - booking.hostCommissionPaise - tdsPaise - tcsPaise
+        );
+        const releaseAt = new Date(
+          new Date(`${booking.checkIn}T14:00:00.000Z`).getTime() + 24 * 60 * 60 * 1000
+        );
 
         await tx.payout.upsert({
           where: { bookingId: booking.id },
           create: {
-            hostProfileId: booking.host.hostProfile.id,
+            hostProfileId: hp.id,
             bookingId: booking.id,
             grossAmountPaise: taxable,
             commissionPaise: booking.hostCommissionPaise,
             tdsPaise,
-            netPayoutPaise: booking.hostPayoutPaise,
+            tcsPaise,
+            netPayoutPaise,
+            releaseAt,
             currency: 'INR',
             status: 'PENDING',
           },

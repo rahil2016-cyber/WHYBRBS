@@ -384,9 +384,11 @@ model Payout {
   grossAmountPaise Int
   commissionPaise Int
   tdsPaise        Int          @default(0)
+  tcsPaise        Int          @default(0)
   netPayoutPaise  Int
   currency        String       @default("INR")
   status          PayoutStatus @default(PENDING)
+  releaseAt       DateTime?    // Escrow release: 24h post check-in
   referenceNumber String?
   notes           String?      @db.Text
   paidAt          DateTime?
@@ -544,10 +546,11 @@ model GuestCheckIn {
   idType         String   // AADHAAR | PASSPORT | DRIVING_LICENCE | OCI
   idNumber       String
   idDocumentUrl  String?
-  nationality    String   @default("India")
-  passportNumber String?
-  visaNumber     String?
-  submittedAt    DateTime @default(now())
+  nationality      String   @default("India")
+  passportNumber   String?
+  visaNumber       String?
+  indiaArrivalDate String?
+  submittedAt      DateTime @default(now())
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 }
