@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Calendar, MapPin, Search, ShieldCheck, Sparkles, Users, Wallet } from 'lucide-react';
+import { Headphones, IndianRupee, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { api } from '../api/client';
 import { PropertyCard, PropertySummary } from '../components/PropertyCard';
+import { LuxurySearchBar } from '../components/LuxurySearchBar';
 import { useAuth } from '../context/AuthContext';
 
-const CATEGORIES = ['All', 'Villa', 'Cottage', 'Heritage Home', 'Cabin', 'Apartment'];
+const CATEGORIES = [
+  { label: 'All', query: {} },
+  { label: 'Villas', query: { propertyType: 'Villa' } },
+  { label: 'Hillside', query: { propertyType: 'Cabin' } },
+  { label: 'Heritage', query: { propertyType: 'Heritage Home' } },
+  { label: 'Beachfront', query: { city: 'Goa' } },
+  { label: 'Workations', query: { amenity: 'Dedicated Workspace' } },
+] as const;
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -13,8 +21,10 @@ export function HomePage() {
   const [city, setCity] = useState('');
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
-  const [guests, setGuests] = useState(2);
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [adults, setAdults] = useState(2);
+  const [childrenCount, setChildrenCount] = useState(0);
+  const [pets, setPets] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [properties, setProperties] = useState<PropertySummary[]>([]);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [heroCopy, setHeroCopy] = useState({
@@ -25,8 +35,11 @@ export function HomePage() {
   });
 
   useEffect(() => {
+    const cat = CATEGORIES.find((c) => c.label === selectedCategory);
     const params = new URLSearchParams();
-    if (selectedCategory !== 'All') params.set('propertyType', selectedCategory);
+    if (cat) {
+      Object.entries(cat.query).forEach(([k, v]) => params.set(k, v));
+    }
     params.set('limit', '8');
 
     api<{ properties: PropertySummary[] }>(`/api/properties?${params.toString()}`)
@@ -73,130 +86,122 @@ export function HomePage() {
     if (city.trim()) params.set('city', city.trim());
     if (checkIn) params.set('checkIn', checkIn);
     if (checkOut) params.set('checkOut', checkOut);
-    if (guests) params.set('guests', String(guests));
+    params.set('guests', String(adults + childrenCount));
     navigate(`/search?${params.toString()}`);
   };
 
   return (
     <div>
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#FFF9F2] via-[#FFEFE6] to-[#EAE4F7] px-4 py-14 sm:px-6 lg:py-20">
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-[#8B72BE] shadow-xs">
-              <Sparkles className="h-3.5 w-3.5 text-[#F4845F]" />
-              {heroCopy.eyebrow}
-            </span>
-            <h1 className="mt-4 font-display text-4xl font-bold leading-tight tracking-tight text-[#2B2118] sm:text-5xl lg:text-6xl">
-              {heroCopy.headline}
-            </h1>
-            <p className="mt-4 text-base leading-relaxed text-[#6E5D52] sm:text-lg">
-              {heroCopy.subheadline}
-            </p>
+      {/* Split Flagship Luxury Hero */}
+      <section className="relative bg-gradient-to-br from-[#FFF9F2] via-[#FFEFE6] to-[#EAE4F7] px-4 py-12 sm:px-6 lg:py-16">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-col items-center gap-10 lg:flex-row lg:items-center lg:gap-12">
+            {/* Left Column (55%) */}
+            <div className="w-full lg:w-[55%]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#8B72BE] shadow-xs">
+                <Sparkles className="h-3.5 w-3.5 text-[#F4845F]" />
+                {heroCopy.eyebrow}
+              </span>
+              <h1 className="mt-4 font-display text-4xl font-bold leading-tight tracking-tight text-[#2B2118] sm:text-5xl lg:text-[54px]">
+                {heroCopy.headline}
+              </h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#6E5D52] sm:text-lg">
+                {heroCopy.subheadline}
+              </p>
+
+              <LuxurySearchBar
+                city={city}
+                setCity={setCity}
+                checkIn={checkIn}
+                setCheckIn={setCheckIn}
+                checkOut={checkOut}
+                setCheckOut={setCheckOut}
+                adults={adults}
+                setAdults={setAdults}
+                childrenCount={childrenCount}
+                setChildrenCount={setChildrenCount}
+                pets={pets}
+                setPets={setPets}
+                onSubmit={handleSearch}
+              />
+            </div>
+
+            {/* Right Column (45%) — Floating Featured Property Card */}
+            <div className="w-full lg:w-[45%]">
+              <Link
+                to="/properties/misty-cardamom-cottage-coorg"
+                className="group relative block overflow-hidden rounded-3xl border border-white/70 bg-white p-3 shadow-2xl transition duration-500 hover:-translate-y-1.5"
+              >
+                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#FDF2E4]">
+                  <img
+                    src="https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=1200&q=80"
+                    alt="Misty Cardamom Cottage in Coorg"
+                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#2B2118]/55 via-transparent to-transparent" />
+
+                  <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/25 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
+                    Featured • Coorg
+                  </span>
+
+                  <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full border border-white/40 bg-white/85 px-3 py-1 text-xs font-bold text-[#2B2118] backdrop-blur-md">
+                    <Star className="h-3.5 w-3.5 fill-[#F4845F] text-[#F4845F]" /> 4.94
+                  </span>
+
+                  <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-2 text-white">
+                    <div>
+                      <p className="font-display text-xl font-bold leading-snug">
+                        Misty Cardamom Estate Cottage
+                      </p>
+                      <p className="text-xs text-white/85">Madikeri, Karnataka</p>
+                    </div>
+                    <div className="shrink-0 rounded-2xl border border-white/30 bg-white/20 px-3.5 py-2 text-right backdrop-blur-md">
+                      <span className="font-display text-lg font-bold">₹6,500</span>
+                      <span className="text-xs text-white/90"> / night</span>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            </div>
           </div>
 
-          {/* Search Bar */}
-          <form
-            onSubmit={handleSearch}
-            className="mt-8 grid grid-cols-1 gap-3 rounded-3xl border border-[#EADBC9] bg-white/95 p-3 shadow-lg backdrop-blur-sm md:grid-cols-12"
-          >
-            <div className="flex items-center gap-2.5 rounded-2xl bg-[#FFF9F2] px-3.5 py-2.5 md:col-span-4">
-              <MapPin className="h-4 w-4 shrink-0 text-[#F4845F]" />
-              <div className="w-full">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#6E5D52]">
-                  Destination
-                </label>
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="Goa, Coorg, Jaipur, Manali..."
-                  className="w-full bg-transparent text-sm font-medium text-[#2B2118] placeholder:text-[#A59488] focus:outline-none"
-                />
-              </div>
+          {/* Compact Trust Bar */}
+          <div className="mt-10 grid grid-cols-1 gap-3 rounded-2xl border border-[#EADBC9]/80 bg-white/80 px-5 py-3.5 backdrop-blur-sm sm:grid-cols-3">
+            <div className="flex items-center gap-2.5 text-xs font-semibold text-[#2B2118] sm:justify-center">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#8B72BE]" />
+              <span>100% Verified Stays</span>
             </div>
-
-            <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-[#FFF9F2] px-3.5 py-2.5 md:col-span-3">
-              <Calendar className="h-4 w-4 shrink-0 text-[#8B72BE]" />
-              <div className="min-w-0 w-full">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#6E5D52]">
-                  Check-in
-                </label>
-                <input
-                  type="date"
-                  value={checkIn}
-                  onChange={(e) => setCheckIn(e.target.value)}
-                  className="min-w-0 w-full bg-transparent text-sm font-medium text-[#2B2118] focus:outline-none"
-                />
-              </div>
+            <div className="flex items-center gap-2.5 text-xs font-semibold text-[#2B2118] sm:justify-center">
+              <IndianRupee className="h-4 w-4 shrink-0 text-[#F4845F]" />
+              <span>Transparent INR Pricing</span>
             </div>
-
-            <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-[#FFF9F2] px-3.5 py-2.5 md:col-span-3">
-              <Calendar className="h-4 w-4 shrink-0 text-[#8B72BE]" />
-              <div className="min-w-0 w-full">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#6E5D52]">
-                  Check-out
-                </label>
-                <input
-                  type="date"
-                  value={checkOut}
-                  onChange={(e) => setCheckOut(e.target.value)}
-                  className="min-w-0 w-full bg-transparent text-sm font-medium text-[#2B2118] focus:outline-none"
-                />
-              </div>
+            <div className="flex items-center gap-2.5 text-xs font-semibold text-[#2B2118] sm:justify-center">
+              <Headphones className="h-4 w-4 shrink-0 text-[#8B72BE]" />
+              <span>24/7 Concierge Support</span>
             </div>
-
-            <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#FFF9F2] px-3.5 py-2.5 md:col-span-2">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 shrink-0 text-[#F4845F]" />
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#6E5D52]">
-                    Guests
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={20}
-                    value={guests}
-                    onChange={(e) => setGuests(Number(e.target.value))}
-                    className="w-12 bg-transparent text-sm font-semibold text-[#2B2118] focus:outline-none"
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F4845F] text-white shadow-sm transition hover:bg-[#E56B45]"
-                aria-label="Search stays"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
       </section>
 
-      {/* Category Pills & Listings */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      {/* Category Filter Bar & Listings */}
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {CATEGORIES.map((cat) => (
               <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
+                key={cat.label}
+                onClick={() => setSelectedCategory(cat.label)}
                 className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  selectedCategory === cat
+                  selectedCategory === cat.label
                     ? 'bg-[#2B2118] text-white shadow-xs'
                     : 'border border-[#EADBC9] bg-white text-[#6E5D52] hover:border-[#F4845F] hover:text-[#2B2118]'
                 }`}
               >
-                {cat}
+                {cat.label}
               </button>
             ))}
           </div>
-          <Link
-            to="/search"
-            className="text-sm font-semibold text-[#8B72BE] hover:underline"
-          >
+          <Link to="/search" className="text-sm font-semibold text-[#8B72BE] hover:underline">
             View all filters →
           </Link>
         </div>
@@ -222,45 +227,6 @@ export function HomePage() {
             ))}
           </div>
         )}
-      </section>
-
-      {/* Trust & INR Strip */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-        <div className="grid grid-cols-1 gap-5 rounded-3xl border border-[#EADBC9] bg-gradient-to-r from-[#FFFDF9] via-[#FFEFE6]/60 to-[#F4F0FA]/70 p-8 md:grid-cols-3">
-          <div className="flex items-start gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFD7C4] text-[#2B2118]">
-              <Wallet className="h-5 w-5" />
-            </span>
-            <div>
-              <h3 className="font-display text-lg font-semibold">100% Transparent INR</h3>
-              <p className="mt-1 text-sm text-[#6E5D52]">
-                Every nightly rate, cleaning fee, GST slab, and platform fee is computed in exact ₹ INR paise with zero hidden FX markups.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EAE4F7] text-[#5C4491]">
-              <ShieldCheck className="h-5 w-5" />
-            </span>
-            <div>
-              <h3 className="font-display text-lg font-semibold">Atomic Double-Book Guard</h3>
-              <p className="mt-1 text-sm text-[#6E5D52]">
-                Transactional night locks & iCal sync protect both guests and hosts from overlapping reservations.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FDF2E4] text-[#B84E29]">
-              <Sparkles className="h-5 w-5" />
-            </span>
-            <div>
-              <h3 className="font-display text-lg font-semibold">KYC-Verified Hosts</h3>
-              <p className="mt-1 text-sm text-[#6E5D52]">
-                Every property and host profile goes through manual review before going live on JUSTBRB.
-              </p>
-            </div>
-          </div>
-        </div>
       </section>
     </div>
   );

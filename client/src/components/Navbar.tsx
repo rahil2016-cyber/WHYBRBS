@@ -25,9 +25,6 @@ export function Navbar() {
             <span className="font-display text-lg font-bold tracking-tight text-[#2B2118] sm:text-xl">
               JUSTBRB
             </span>
-            <span className="ml-2 hidden rounded-full bg-[#FFEFE6] px-2 py-0.5 text-[11px] font-semibold text-[#C85A32] sm:inline-block">
-              INR Stays
-            </span>
           </div>
         </Link>
 
@@ -74,6 +71,9 @@ export function Navbar() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <span className="hidden items-center rounded-full border border-[#EADBC9] bg-[#FFF9F2] px-2.5 py-1 text-xs font-semibold text-[#6E5D52] sm:inline-flex">
+            ₹ INR
+          </span>
           {user ? (
             <div className="flex items-center gap-2">
               {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
