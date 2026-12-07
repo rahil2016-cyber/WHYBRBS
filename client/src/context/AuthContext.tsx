@@ -22,6 +22,7 @@ interface AuthContextValue {
   loading: boolean;
   refreshUser: () => Promise<void>;
   login: (email: string, password: string) => Promise<User>;
+  loginWithFirebaseIdToken: (idToken: string, fullName?: string) => Promise<User>;
   register: (data: {
     email: string;
     password: string;
@@ -61,6 +62,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   };
 
+  const loginWithFirebaseIdToken = async (idToken: string, fullName?: string) => {
+    const res = await api<{ user: User }>('/api/auth/firebase', {
+      method: 'POST',
+      body: JSON.stringify({ idToken, fullName }),
+    });
+    setUser(res.user);
+    return res.user;
+  };
+
   const register = async (data: {
     email: string;
     password: string;
@@ -81,7 +91,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, refreshUser, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, refreshUser, login, loginWithFirebaseIdToken, register, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -102,6 +102,7 @@ enum TicketPriority {
 
 model User {
   id           String    @id @default(cuid())
+  firebaseUid  String?   @unique
   email        String    @unique
   passwordHash String
   fullName     String
@@ -131,6 +132,7 @@ model User {
 
   @@index([role])
   @@index([email])
+  @@index([phone])
 }
 
 model HostProfile {

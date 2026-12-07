@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
@@ -11,6 +12,8 @@ import {
 import { authLimiter } from '../middleware/rateLimit.js';
 import { logAudit } from '../services/audit.service.js';
 import { env } from '../config/env.js';
+import { isFirebaseConfigured, verifyFirebaseIdToken } from '../services/firebase.service.js';
+import { isSmtpConfigured, sendSmtpEmail, sendWelcomeEmail } from '../services/email.service.js';
 
 const router = Router();
 
@@ -89,6 +92,12 @@ router.post('/register', authLimiter, async (req, res) => {
       entityType: 'User',
       entityId: user.id,
       req,
+    });
+
+    void sendWelcomeEmail({
+      to: user.email,
+      fullName: user.fullName,
+      authMethod: 'email',
     });
 
     res.status(201).json({ user, accessToken });
@@ -238,6 +247,157 @@ router.patch('/me', requireAuth, async (req, res) => {
     res.json({ user });
   } catch {
     res.status(400).json({ error: 'Invalid profile update' });
+  }
+});
+
+router.get('/providers', (_req, res) => {
+  res.json({
+    firebaseEnabled: isFirebaseConfigured(),
+    smtpEnabled: isSmtpConfigured(),
+  });
+});
+
+router.post('/firebase', authLimiter, async (req, res) => {
+  try {
+    const schema = z.object({
+      idToken: z.string().min(20),
+      fullName: z.string().min(2).max(100).optional(),
+    });
+    const { idToken, fullName } = schema.parse(req.body);
+
+    const fbUser = await verifyFirebaseIdToken(idToken);
+    const normalizedEmail = fbUser.email?.toLowerCase().trim() ?? null;
+    const normalizedPhone = fbUser.phoneNumber?.trim() ?? null;
+
+    if (!normalizedEmail && !normalizedPhone) {
+      res.status(400).json({ error: 'Firebase token must include an email or phone number' });
+      return;
+    }
+
+    let user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { firebaseUid: fbUser.uid },
+          ...(normalizedEmail ? [{ email: normalizedEmail }] : []),
+          ...(normalizedPhone ? [{ phone: normalizedPhone }] : []),
+        ],
+      },
+    });
+
+    let isNewUser = false;
+
+    if (!user) {
+      isNewUser = true;
+      const phoneDigits = (normalizedPhone ?? fbUser.uid).replace(/\D/g, '') || fbUser.uid;
+      const fallbackEmail = normalizedEmail ?? `phone_${phoneDigits}@phone.justbrb.in`;
+      const derivedName =
+        fullName?.trim() ||
+        fbUser.name?.trim() ||
+        (normalizedEmail ? normalizedEmail.split('@')[0] : 'JUSTBRB Guest');
+      const randomSecret = crypto.randomBytes(32).toString('hex');
+      const passwordHash = await bcrypt.hash(randomSecret, 10);
+
+      user = await prisma.user.create({
+        data: {
+          firebaseUid: fbUser.uid,
+          email: fallbackEmail,
+          passwordHash,
+          fullName: derivedName,
+          phone: normalizedPhone,
+          role: 'GUEST',
+          isVerified: Boolean(fbUser.emailVerified || normalizedPhone),
+          lastLoginAt: new Date(),
+        },
+      });
+    } else {
+      if (!user.isActive) {
+        res.status(403).json({ error: 'Account is suspended or inactive' });
+        return;
+      }
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          firebaseUid: user.firebaseUid ?? fbUser.uid,
+          phone: user.phone ?? normalizedPhone,
+          isVerified: user.isVerified || fbUser.emailVerified || Boolean(normalizedPhone),
+          lastLoginAt: new Date(),
+        },
+      });
+    }
+
+    const authUser = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      fullName: user.fullName,
+    };
+
+    const accessToken = signAccessToken(authUser);
+    const refreshToken = signRefreshToken(authUser);
+    setAuthCookies(res, accessToken, refreshToken);
+
+    await logAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: isNewUser ? 'USER_FIREBASE_REGISTERED' : 'USER_FIREBASE_LOGIN',
+      entityType: 'User',
+      entityId: user.id,
+      metadata: { authMethod: normalizedPhone ? 'otp' : 'email' },
+      req,
+    });
+
+    if (isNewUser && normalizedEmail) {
+      void sendWelcomeEmail({
+        to: normalizedEmail,
+        fullName: user.fullName,
+        authMethod: normalizedPhone ? 'otp' : 'email',
+      });
+    }
+
+    res.json({
+      user: {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        phone: user.phone,
+        role: user.role,
+        isHost: user.isHost,
+        avatarUrl: user.avatarUrl,
+        isVerified: user.isVerified,
+      },
+      accessToken,
+    });
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      res.status(400).json({ error: 'Invalid Firebase auth payload' });
+      return;
+    }
+    res.status(401).json({
+      error: err instanceof Error ? err.message : 'Firebase authentication failed',
+    });
+  }
+});
+
+router.post('/smtp-test', requireAuth, async (req, res) => {
+  if (req.user!.role !== 'ADMIN' && req.user!.role !== 'SUPER_ADMIN') {
+    res.status(403).json({ error: 'Admin access required' });
+    return;
+  }
+  const to = typeof req.body?.to === 'string' && req.body.to.includes('@')
+    ? req.body.to.trim()
+    : req.user!.email;
+  try {
+    const result = await sendSmtpEmail({
+      to,
+      subject: 'JUSTBRB SMTP Configuration Test',
+      html: `<p>Your JUSTBRB SMTP server is configured and delivering emails properly.</p>`,
+      text: 'Your JUSTBRB SMTP server is configured and delivering emails properly.',
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'SMTP test failed',
+    });
   }
 });
 

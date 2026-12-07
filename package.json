@@ -15,6 +15,11 @@
     "db:seed": "npm --prefix server run db:seed"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
     "concurrently": "^9.1.2"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "nodemailer": "^10.6.4"
   }
 }

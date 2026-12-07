@@ -40,6 +40,10 @@ const envSchema = z.object({
   WHATSAPP_API_URL: z.string().optional().default(''),
   WHATSAPP_TOKEN: z.string().optional().default(''),
   WHATSAPP_PHONE_ID: z.string().optional().default(''),
+  FIREBASE_PROJECT_ID: z.string().optional().default(''),
+  FIREBASE_CLIENT_EMAIL: z.string().optional().default(''),
+  FIREBASE_PRIVATE_KEY: z.string().optional().default(''),
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional().default(''),
 });
 
 export const env = envSchema.parse(process.env);
