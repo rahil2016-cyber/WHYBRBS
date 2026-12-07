@@ -25,6 +25,43 @@ export function createApp() {
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: [
+            "'self'",
+            "'unsafe-inline'",
+            'https://www.google.com',
+            'https://www.gstatic.com',
+            'https://apis.google.com',
+            'https://www.googletagmanager.com',
+            'https://checkout.razorpay.com',
+          ],
+          connectSrc: [
+            "'self'",
+            'https://identitytoolkit.googleapis.com',
+            'https://securetoken.googleapis.com',
+            'https://www.googleapis.com',
+            'https://firebaseinstallations.googleapis.com',
+            'https://www.google-analytics.com',
+            'https://analytics.google.com',
+            'https://www.google.com',
+            'https://api.razorpay.com',
+            'https://lumberjack.razorpay.com',
+            'https://nominatim.openstreetmap.org',
+          ],
+          frameSrc: [
+            "'self'",
+            'https://www.google.com',
+            'https://recaptcha.google.com',
+            'https://*.firebaseapp.com',
+            'https://api.razorpay.com',
+          ],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+        },
+      },
     })
   );
   app.use(
