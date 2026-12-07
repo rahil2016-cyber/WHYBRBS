@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
+import { getAnalytics, isSupported, type Analytics } from 'firebase/analytics';
 import {
   getAuth,
   RecaptchaVerifier,
@@ -20,29 +21,36 @@ const firebaseConfig = {
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
   appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID as string | undefined,
 };
 
 export const isFirebaseClientConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId
 );
 
-let cachedApp: FirebaseApp | null = null;
-let cachedAuth: Auth | null = null;
+const app: FirebaseApp | null = isFirebaseClientConfigured
+  ? getApps().length > 0
+    ? getApps()[0]
+    : initializeApp(firebaseConfig)
+  : null;
+
+export const auth: Auth | null = app ? getAuth(app) : null;
+if (auth) {
+  auth.useDeviceLanguage();
+}
+
+export const analyticsPromise: Promise<Analytics | null> =
+  app && firebaseConfig.measurementId
+    ? isSupported().then((supported) => (supported ? getAnalytics(app) : null))
+    : Promise.resolve(null);
 
 export function getFirebaseAuth(): Auth {
-  if (!isFirebaseClientConfigured) {
+  if (!auth) {
     throw new Error(
       'Firebase client config is missing. Set VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, and VITE_FIREBASE_PROJECT_ID.'
     );
   }
-  if (!cachedApp) {
-    cachedApp = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
-  }
-  if (!cachedAuth) {
-    cachedAuth = getAuth(cachedApp);
-    cachedAuth.useDeviceLanguage();
-  }
-  return cachedAuth;
+  return auth;
 }
 
 export function normalizeIndianPhoneE164(raw: string): string {
@@ -66,3 +74,5 @@ export {
   updateProfile,
   type ConfirmationResult,
 };
+
+export default app;
